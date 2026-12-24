@@ -2,20 +2,21 @@ import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import useLive from '../store/liveStore';
+import useSlip from '../store/slipStore';
 import Slip from './Slip';
 import UpdateBanner from './UpdateBanner';
 
 const ICONS = {
-  matches: 'M4 6h16M4 12h16M4 18h10',
-  picks: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.3l6.1-.7z',
-  simulate: 'M4 19V5M4 19h16M8 15l3-4 3 2 5-7',
-  coupons: 'M4 7a2 2 0 012-2h12a2 2 0 012 2v3a2 2 0 000 4v3a2 2 0 01-2 2H6a2 2 0 01-2-2v-3a2 2 0 000-4zM14 6v12',
-  settings: 'M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h9M17 18h3M15 16v4',
+  matches: 'M4 6h16M4 12h16M4 18h16M8 3v18',
+  picks: 'M18 5L6 19M7.5 4.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM16.5 14.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z',
+  simulate: 'M4 4v16h16M7 15l4-5 3 3 5-6',
+  coupons: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  settings: 'M4 7h16M4 17h16M9 4v6M15 14v6',
 };
 
 function Icon({ name }) {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
       <path d={ICONS[name]} />
     </svg>
   );
@@ -33,6 +34,7 @@ export default function Layout() {
   const location = useLocation();
   const start = useLive((s) => s.start);
   const stop = useLive((s) => s.stop);
+  const slipShown = useSlip((s) => s.legs.length > 0);
 
   // Braces matter: newer browsers return a Promise from scrollTo, and React would call it as a cleanup.
   useEffect(() => {
@@ -45,33 +47,32 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen">
-      <header className="safe-top sticky top-0 z-20 border-b border-line bg-card/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-3">
-          <Link to="/" className="flex items-center gap-2 text-base font-extrabold tracking-tight">
-            <img src="/icon.svg" alt="" className="h-8 w-8" />
-            Quarc Bet
+      <header className="safe-top sticky top-0 z-20 bg-mast text-white">
+        <div className="mx-auto flex h-12 max-w-5xl items-stretch gap-6 px-3">
+          <Link to="/" className="flex items-center font-cond text-2xl font-bold uppercase tracking-tight">
+            Quarc<span className="ml-1 bg-accent px-1 leading-7 text-black">Bet</span>
           </Link>
-          <nav className="ml-auto hidden items-center gap-1 sm:flex">
+          <nav className="ml-auto hidden items-stretch sm:flex">
             {PAGES.map(([key, to]) => (
-              <NavLink key={key} to={to} end={to === '/'} className={({ isActive }) => `rounded-lg px-3 py-1.5 text-sm font-semibold ${isActive ? 'bg-brand/15 text-ink' : 'text-muted hover:text-ink'}`}>
+              <NavLink key={key} to={to} end={to === '/'} className={({ isActive }) => `flex items-center border-b-[3px] px-3 pt-[3px] font-cond text-sm font-bold uppercase tracking-wide ${isActive ? 'border-accent text-white' : 'border-transparent text-white/70 hover:text-white'}`}>
                 {t(`nav.${key}`)}
               </NavLink>
             ))}
           </nav>
-          <NavLink to="/settings" aria-label={t('nav.settings')} className={({ isActive }) => `ml-auto rounded-lg p-2 sm:ml-0 ${isActive ? 'text-brand' : 'text-muted hover:text-ink'}`}>
+          <NavLink to="/settings" aria-label={t('nav.settings')} className={({ isActive }) => `ml-auto flex items-center px-1 sm:ml-0 ${isActive ? 'text-accent' : 'text-white/70 hover:text-white'}`}>
             <Icon name="settings" />
           </NavLink>
         </div>
       </header>
       <UpdateBanner />
 
-      <main className="mx-auto max-w-5xl px-3 pb-36 pt-3 sm:pb-24">
+      <main className={`mx-auto max-w-5xl px-3 pt-3 sm:pb-24 ${slipShown ? 'pb-36' : 'pb-24'}`}>
         <Outlet />
       </main>
 
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-card sm:hidden">
         {PAGES.map(([key, to]) => (
-          <NavLink key={key} to={to} end={to === '/'} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${isActive ? 'text-brand' : 'text-muted'}`}>
+          <NavLink key={key} to={to} end={to === '/'} className={({ isActive }) => `-mt-px flex h-14 flex-col items-center justify-center gap-0.5 border-t-[3px] font-cond text-2xs font-bold uppercase tracking-wide ${isActive ? 'border-brand text-ink' : 'border-transparent text-muted'}`}>
             <Icon name={key} />
             {t(`nav.${key}`)}
           </NavLink>

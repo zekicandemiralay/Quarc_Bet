@@ -42,6 +42,11 @@ See README.md for what the app does and how it is run. This file is what is easy
 - The backend's compose service is `bet-backend`: other apps have a `backend` on the shared network.
 - Do not `npm install` or build inside this synced folder; copy it elsewhere first. Never `git add -A` blindly:
   Proton Drive can leave conflict copies named `(# ... #)`.
+- The look is a results page: ruled full-width sheets (`.sheet`, `.bar`, `.seg`, `.tabs` in `index.css`), square
+  corners, one highlighter colour. No rounded cards, pill chips, emoji or gradients: the owner rejected that as
+  looking AI-made.
+- The page is `lang="tr"`, so CSS `uppercase` turns "Clippers" into "CLİPPERS": upper-case only the app's own words,
+  never a team or competition name.
 - `useEffect` bodies need braces. Newer browsers return a Promise from `scrollTo`, which React calls as cleanup.
 - Not in Quarc Store: no sign-in kit, promo or required-update gate.
 - The Android build needs Java 17 (CI); Gradle 8.2.1 does not run on Java 21.

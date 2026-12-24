@@ -6,7 +6,7 @@ import { api } from '../lib/api';
 import { fullDate, marketName, odd, outcomeName, signed, time } from '../lib/format';
 import { Empty, ErrorBox, Loading, Stat } from '../components/ui';
 
-const STATUS_TONE = { open: 'bg-raised text-ink', won: 'bg-good text-white', lost: 'bg-bad text-white', void: 'bg-raised text-muted' };
+const STATUS_TONE = { open: 'bg-accent text-black', won: 'bg-good text-white', lost: 'bg-bad text-white', void: 'bg-line text-ink' };
 const MARK = { open: '·', won: '✓', lost: '✕', void: '↺' };
 const money = (v) => Number(v || 0).toFixed(2);
 
@@ -14,13 +14,13 @@ function Leg({ leg, live }) {
   const { t } = useTranslation();
   const match = leg.match ? withLive(leg.match, live) : null;
   return (
-    <li className="flex items-center gap-2 border-t border-line px-3 py-2">
+    <li className="flex items-center gap-2 px-3 py-1.5">
       <span className={`w-4 text-center font-bold ${leg.status === 'won' ? 'text-good' : leg.status === 'lost' ? 'text-bad' : 'text-muted'}`} title={t(`coupons.status.${leg.status}`)}>
         {MARK[leg.status]}
       </span>
       <span className="min-w-0 flex-1">
         {match ? (
-          <Link to={`/match/${match.id}`} className="block truncate text-sm font-medium">
+          <Link to={`/match/${match.id}`} className="block truncate text-sm font-semibold">
             {match.home.name} – {match.away.name}
           </Link>
         ) : (
@@ -31,11 +31,11 @@ function Leg({ leg, live }) {
         </span>
       </span>
       {match && (
-        <span className={`num text-right text-xs ${match.status === 'live' ? 'font-bold text-bad' : 'text-muted'}`}>
+        <span className={`num text-right font-cond text-xs ${match.status === 'live' ? 'font-bold text-bad' : 'text-muted'}`}>
           {match.score && match.status !== 'scheduled' ? `${match.score[0]}-${match.score[1]}` : `${fullDate(match.start).replace(/ \d{4}$/, '')} ${time(match.start)}`}
         </span>
       )}
-      <span className="num w-10 text-right text-sm font-bold">{odd(leg.odd)}</span>
+      <span className="num w-11 text-right font-cond text-base font-bold">{odd(leg.odd)}</span>
     </li>
   );
 }
@@ -57,36 +57,37 @@ export default function Coupons() {
   }
 
   return (
-    <div className="space-y-3">
-      <h1 className="text-lg font-extrabold">{t('coupons.title')}</h1>
+    <div className="mx-auto max-w-2xl space-y-3">
+      <h1 className="title">{t('coupons.title')}</h1>
       {data.coupons.length === 0 ? (
         <Empty>{t('coupons.none')}</Empty>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="figures !grid-cols-2 sm:!grid-cols-4">
             <Stat label={t('coupons.staked')} value={money(totals.staked)} />
             <Stat label={t('coupons.returned')} value={money(totals.returned)} />
             <Stat label={t('coupons.net')} value={signed(net)} tone={net > 0 ? 'good' : net < 0 ? 'bad' : undefined} />
             <Stat label={t('coupons.record')} value={`${totals.won} / ${totals.lost}`} hint={totals.open ? `${t('coupons.status.open')}: ${totals.open}` : null} />
           </div>
           <ul className="space-y-3">
+            {/* Each coupon is printed like a betting slip: a head, the legs, a tear line, the sums. */}
             {data.coupons.map((c) => (
-              <li key={c.id} className="card overflow-hidden">
-                <header className="flex items-center gap-2 px-3 py-2">
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${STATUS_TONE[c.status]}`}>{t(`coupons.status.${c.status}`)}</span>
-                  <span className="num flex-1 text-xs text-muted">
+              <li key={c.id} className="sheet">
+                <header className="bar">
+                  <span className={`px-1.5 ${STATUS_TONE[c.status]}`}>{t(`coupons.status.${c.status}`)}</span>
+                  <span className="num flex-1 text-xs font-medium normal-case text-muted">
                     {fullDate(c.created)} {time(c.created)}
                   </span>
-                  <button type="button" className="text-xs text-muted hover:text-bad" onClick={() => remove(c.id)}>
+                  <button type="button" className="text-xs uppercase text-muted hover:text-bad" onClick={() => remove(c.id)}>
                     {t('coupons.delete')}
                   </button>
                 </header>
-                <ul>
+                <ul className="divide-y divide-line">
                   {c.legs.map((leg, i) => (
                     <Leg key={i} leg={leg} live={live} />
                   ))}
                 </ul>
-                <footer className="num flex justify-between border-t border-line bg-raised px-3 py-2 text-sm">
+                <footer className="num flex justify-between gap-3 border-t-2 border-dashed border-line px-3 py-2 font-cond text-base">
                   <span>
                     {t('slip.stake')} <b>{money(c.stake)}</b> · {t('slip.totalOdd')} <b>{c.totalOdd.toFixed(2)}</b>
                   </span>

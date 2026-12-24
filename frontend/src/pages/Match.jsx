@@ -12,9 +12,15 @@ import FormTable from '../components/FormTable';
 import Timeline from '../components/Timeline';
 import Standings from '../components/Standings';
 import Numbers from '../components/Numbers';
-import { Chips, Empty, ErrorBox, Loading, Tabs, TeamLogo } from '../components/ui';
+import { Choice, Empty, ErrorBox, Loading, Tabs, TeamLogo } from '../components/ui';
 
 const GROUPS = ['result', 'goals', 'points', 'half', 'team', 'quarters', 'teamQuarters', 'corners', 'cards', 'other'];
+// The plain result and double chance head their group, before the combined bets.
+const LEADING = ['1_1', '1_2', '2_92'];
+const rank = (m) => {
+  const lead = LEADING.indexOf(m.key);
+  return GROUPS.indexOf(m.group) * 10 + (lead < 0 ? LEADING.length : lead);
+};
 
 /** A foreign bookmaker's result and total: now for a match to come, closing once it has been played. */
 function ForeignPrices({ match }) {
@@ -25,70 +31,80 @@ function ForeignPrices({ match }) {
     ...(f.home && f.away ? [['1', f.home], ...(f.draw ? [['0', f.draw]] : []), ['2', f.away]] : []),
     ...(f.over && f.under ? [['Alt', f.under], ['Üst', f.over]] : []),
   ];
+  if (!prices.length) return null;
   return (
-    <p className="num mt-3 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-0.5 border-t border-line pt-2 text-xs">
-      <span className="text-muted">{t(match.status === 'finished' ? 'match.foreignClosing' : 'match.foreignNow', { provider: f.provider })}</span>
-      {prices.map(([name, value]) => (
-        <span key={name}>
-          {name === 'Alt' || name === 'Üst' ? `${f.line} ` : ''}{outcomeName(name)} <b>{odd(value)}</b>
-        </span>
-      ))}
-    </p>
+    <section className="sheet">
+      <h2 className="bar !normal-case !tracking-normal">{t(match.status === 'finished' ? 'match.foreignClosing' : 'match.foreignNow', { provider: f.provider })}</h2>
+      <dl className="num flex divide-x divide-line">
+        {prices.map(([name, value]) => (
+          <div key={name} className="min-w-0 flex-1 px-1 py-1.5 text-center font-cond">
+            <dt className="truncate text-xs text-muted">
+              {outcomeName(name)}
+              {name === 'Alt' || name === 'Üst' ? ` ${f.line}` : ''}
+            </dt>
+            <dd className="text-lg font-bold leading-tight">{odd(value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
+/** The scoreboard. */
 function Head({ match }) {
   const { t } = useTranslation();
   const { live, status } = match;
   const state = status === 'live'
     ? [live?.period ? t(`state.${live.period}`, live.period) : t('state.live'), match.sport === 1 && live?.minute && live.period !== 'HT' ? `${live.minute}${live.stoppage ? `+${live.stoppage}` : ''}'` : null,
       match.sport === 2 ? clockOf(live) : null].filter(Boolean).join(' · ')
-    : status === 'finished' ? t('state.FT') : status === 'scheduled' ? `${dayName(match.start)} · ${time(match.start)}` : t(`state.${status}`);
+    : status === 'finished' ? t('state.FT') : status === 'scheduled' ? dayName(match.start) : t(`state.${status}`);
   const quarters = quartersOf(match);
   const ht = live && live.home.ht !== null && live.home.ht !== undefined ? [live.home.ht, live.away.ht] : match.ht;
+  const scored = match.score && status !== 'scheduled';
 
   const side = (team) => (
-    <Link to={`/team/${team.id}`} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
-      <TeamLogo team={team} size={52} />
-      <span className="text-sm font-bold leading-tight">{team.name}</span>
-      {team.tracked && team.rank && <span className="text-[11px] text-muted">{team.rank}.</span>}
+    <Link to={`/team/${team.id}`} className="flex min-w-0 flex-col items-center gap-2 text-center">
+      {/* A white patch: many crests are drawn for a light background. */}
+      <span className="flex h-16 w-16 items-center justify-center rounded-sm bg-white text-black [--line:219_224_218] [--ink:17_22_19]">
+        <TeamLogo team={team} size={48} />
+      </span>
+      <span className="font-cond text-xl font-bold leading-none">{team.name}</span>
+      {team.tracked && team.rank && <span className="num -mt-1 font-cond text-xs text-white/60">{team.rank}.</span>}
     </Link>
   );
 
   return (
-    <section className="card p-4">
-      <p className="mb-3 text-center text-xs font-semibold text-muted">{match.comp}</p>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
+    <section className="-mx-3 -mt-3 bg-mast text-white sm:mx-0 sm:mt-0">
+      <p className="border-b border-white/15 px-3 py-1.5 text-center font-cond text-sm font-semibold text-white/75">{match.comp}</p>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2 px-3 py-4">
         {side(match.home)}
-        <div className="px-1 text-center">
-          <p className="num text-4xl font-extrabold">{match.score && status !== 'scheduled' ? `${match.score[0]} - ${match.score[1]}` : time(match.start)}</p>
-          <p className={`mt-1 flex items-center justify-center gap-1.5 text-xs font-bold ${status === 'live' ? 'text-bad' : 'text-muted'}`}>
-            {status === 'live' && <span className="live-dot h-1.5 w-1.5 rounded-full bg-bad" />}
-            {state}
-          </p>
-          {match.sport === 1 && ht && status !== 'scheduled' && <p className="num mt-1 text-xs text-muted">{t('form.ht')} {ht[0]}-{ht[1]}</p>}
+        <div className="px-1 pt-1 text-center">
+          <p className="num font-cond text-5xl font-bold leading-none">{scored ? `${match.score[0]} - ${match.score[1]}` : time(match.start)}</p>
+          <p className={`mx-auto mt-2 inline-block font-cond text-sm font-bold uppercase ${status === 'live' ? 'bg-[#d51f26] px-2 text-white' : 'text-white/75'}`}>{state}</p>
+          {match.sport === 1 && ht && status !== 'scheduled' && <p className="num mt-1 font-cond text-sm text-white/70">{t('form.ht')} {ht[0]}-{ht[1]}</p>}
         </div>
         {side(match.away)}
       </div>
       {match.sport === 2 && quarters?.length > 0 && status !== 'scheduled' && (
-        <table className="num mx-auto mt-3 text-xs">
+        <table className="num w-full table-fixed border-t border-white/15 font-cond text-sm">
           <tbody>
-            <tr className="text-muted">
+            <tr className="text-white/60">
+              <th className="w-2/5" />
               {quarters.map((_, i) => (
-                <th key={i} className="px-2 font-medium">{i < 4 ? t('match.q', { n: i + 1 }) : t('match.ot')}</th>
+                <th key={i} className="pt-1 text-xs font-medium">{i < 4 ? t('match.q', { n: i + 1 }) : t('match.ot')}</th>
               ))}
             </tr>
             {[0, 1].map((s) => (
-              <tr key={s}>
+              <tr key={s} className="[&:last-child>td]:pb-2">
+                <td className="truncate pl-3 font-semibold text-white/80">{(s ? match.away : match.home).name}</td>
                 {quarters.map((q, i) => (
-                  <td key={i} className="px-2 text-center font-semibold">{q[s]}</td>
+                  <td key={i} className="text-center font-bold">{q[s]}</td>
                 ))}
               </tr>
             ))}
           </tbody>
         </table>
       )}
-      <ForeignPrices match={match} />
     </section>
   );
 }
@@ -98,26 +114,31 @@ function Stats({ data, match }) {
   const [group, setGroup] = useState('all');
   const supported = data.markets.filter((m) => m.supported);
   const groups = GROUPS.filter((g) => supported.some((m) => m.group === g));
-  const shown = supported.filter((m) => group === 'all' || m.group === group).sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
+  const shown = supported.filter((m) => group === 'all' || m.group === group).sort((a, b) => rank(a) - rank(b));
   const noHistory = !data.history.home.length && !data.history.away.length;
+  const source = data.source === 'iddaa' ? t('match.oddsFrom', { time: data.oddsAt ? stamp(data.oddsAt) : '' }) : match.status === 'scheduled' ? t('match.noOdds') : '';
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted">
-        {data.source === 'iddaa' ? t('match.oddsFrom', { time: data.oddsAt ? stamp(data.oddsAt) : '' }) : match.status === 'scheduled' ? t('match.noOdds') : ''} {t('match.rowsHelp')}{match.foreign ? ` ${t('match.foreignHelp')}` : ''}
-      </p>
+      <ForeignPrices match={match} />
       {noHistory && <Empty>{t('match.noHistory')}</Empty>}
-      <Chips
+      <Choice
+        strip
         label={t('match.stats')}
         value={group}
         onChange={setGroup}
         options={[{ value: 'all', label: t('match.all') }, ...groups.map((g) => ({ value: g, label: t(`match.group.${g}`) }))]}
       />
-      <div className="grid gap-3 lg:grid-cols-2">
+      {source && <p className="text-xs text-muted">{source}</p>}
+      <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
         {shown.map((m) => (
           <MarketCard key={`${m.key}@${m.sov}`} match={match} market={m} />
         ))}
       </div>
+      <p className="text-xs text-muted">
+        {t('match.rowsHelp')}
+        {match.foreign ? ` ${t('match.foreignHelp')}` : ''}
+      </p>
     </div>
   );
 }
@@ -144,14 +165,16 @@ export default function Match() {
   return (
     <div className="space-y-3">
       <Head match={match} />
-      <Tabs value={tab} onChange={(value) => setSearch({ tab: value }, { replace: true })} options={tabs.map((v) => ({ value: v, label: t(`match.${v}`) }))} />
+      <div className="!mt-0">
+        <Tabs value={tab} onChange={(value) => setSearch({ tab: value }, { replace: true })} options={tabs.map((v) => ({ value: v, label: t(`match.${v}`) }))} />
+      </div>
       {history && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-2">
             <span className="label">{t('match.lastN')}</span>
-            <Chips label={t('match.lastN')} value={last} onChange={setLast} options={[5, 10, 15, 20].map((n) => ({ value: n, label: String(n) }))} />
+            <Choice label={t('match.lastN')} value={last} onChange={setLast} options={[5, 10, 15, 20].map((n) => ({ value: n, label: String(n) }))} />
           </span>
-          <Chips label="venue" value={venue} onChange={setVenue} options={[{ value: 'all', label: t('match.venueAll') }, { value: 'split', label: t('match.venueSplit') }]} />
+          <Choice label="venue" value={venue} onChange={setVenue} options={[{ value: 'all', label: t('match.venueAll') }, { value: 'split', label: t('match.venueSplit') }]} />
         </div>
       )}
       <div className={stale ? 'opacity-50' : ''}>

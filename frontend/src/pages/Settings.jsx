@@ -4,13 +4,13 @@ import useData from '../lib/useData';
 import useAuthStore from '../store/authStore';
 import usePrefs from '../store/prefsStore';
 import { checkForUpdate, currentVersion, installUpdate } from '../lib/update';
-import { Chips } from '../components/ui';
+import { Choice } from '../components/ui';
 
 function Section({ title, children }) {
   return (
-    <section className="card space-y-2 p-4">
-      <h2 className="text-sm font-bold">{title}</h2>
-      {children}
+    <section className="sheet">
+      <h2 className="bar">{title}</h2>
+      <div className="px-3 py-2.5">{children}</div>
     </section>
   );
 }
@@ -43,14 +43,14 @@ export default function Settings() {
 
   return (
     <div className="mx-auto max-w-xl space-y-3">
-      <h1 className="text-lg font-extrabold">{t('settings.title')}</h1>
+      <h1 className="title">{t('settings.title')}</h1>
 
       <Section title={t('settings.language')}>
-        <Chips label={t('settings.language')} value={lang} onChange={setLang} options={[{ value: 'tr', label: 'Türkçe' }, { value: 'en', label: 'English' }]} />
+        <Choice label={t('settings.language')} value={lang} onChange={setLang} options={[{ value: 'tr', label: 'Türkçe' }, { value: 'en', label: 'English' }]} />
       </Section>
 
       <Section title={t('settings.theme')}>
-        <Chips label={t('settings.theme')} value={theme} onChange={setTheme} options={['system', 'light', 'dark'].map((v) => ({ value: v, label: t(`settings.${v}`) }))} />
+        <Choice label={t('settings.theme')} value={theme} onChange={setTheme} options={['system', 'light', 'dark'].map((v) => ({ value: v, label: t(`settings.${v}`) }))} />
       </Section>
 
       <Section title={t('settings.account')}>

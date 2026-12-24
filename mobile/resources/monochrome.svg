@@ -1,34 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-256 -256 1536 1536" width="1024" height="1024">
-  <defs>
-    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="154" y1="82" x2="870" y2="973">
-      <stop offset="0" stop-color="#ffd655"/><stop offset="0.48" stop-color="#eea00a"/><stop offset="1" stop-color="#a85d00"/>
-    </linearGradient>
-    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="328" cy="225" r="768">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.32"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0.05"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="rim" x1="0.1" y1="0" x2="0.9" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0.12"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.28"/>
-    </linearGradient>
-    <linearGradient id="paper" gradientUnits="userSpaceOnUse" x1="0" y1="220" x2="0" y2="790">
-      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1ece2"/>
-    </linearGradient>
-    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
-      <feDropShadow dx="0" dy="20" stdDeviation="22" flood-color="#4a2600" flood-opacity="0.4"/>
-    </filter>
-  </defs>
-<g transform="translate(512 512) scale(1.06) translate(-508 -504)">
-<mask id="ball" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
-  <rect width="1024" height="1024" fill="#fff"/>
-  <g fill="#000" stroke="#000" stroke-width="17" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M348 318 L392 350 L375 402 L321 402 L304 350 Z"/>
-    <path d="M348 318 V256 M392 350 L450 331 M375 402 L411 452 M321 402 L285 452 M304 350 L246 331" fill="none"/>
-  </g>
-</mask>
-<g fill="#fff" mask="url(#ball)">
-  <rect x="254" y="556" width="140" height="212" rx="42"/>
-  <rect x="442" y="452" width="140" height="316" rx="42"/>
-  <rect x="630" y="306" width="140" height="462" rx="42"/>
-  <circle cx="348" cy="364" r="124"/>
-</g>
-</g>
+  <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect width="1024" height="1024" fill="#fff"/><g fill="none" stroke="#000" stroke-width="46" stroke-linecap="square" stroke-linejoin="miter"><path d="M214 466 L262 424 V600"/><rect x="463" y="424" width="98" height="176" rx="46"/><path d="M730 468 C730 439 749 424 777 424 C806 424 824 443 824 468 C824 489 815 503 801 518 L730 600 H828"/></g></mask>
+  <g mask="url(#cut)"><rect x="130" y="347" width="236" height="330" rx="22" fill="#fff"/><rect x="394" y="347" width="236" height="330" rx="22" fill="#fff"/><rect x="658" y="347" width="236" height="330" rx="22" fill="#fff"/></g>
 </svg>

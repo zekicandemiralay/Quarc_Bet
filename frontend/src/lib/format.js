@@ -29,6 +29,8 @@ export function dayName(s, now = Date.now()) {
 }
 
 export const odd = (v) => (v ? v.toFixed(2) : '–');
+/** A bookmaker's price; iddaa lists 1.00 for a side it is not taking bets on, which is no price. */
+export const price = (v) => (v > 1 ? v.toFixed(2) : '–');
 
 /** 0.754 -> "%75" (Turkish) / "75%". */
 export function percent(v, digits = 0) {

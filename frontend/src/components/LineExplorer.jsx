@@ -4,16 +4,15 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { METRICS, defaultLine, summarise } from '../lib/lines';
 import { percent, shortDate } from '../lib/format';
-import { Chips, Empty, TeamLogo } from './ui';
+import { Choice, Empty, TeamLogo } from './ui';
 import ValuesChart from './ValuesChart';
 
 function Count({ label, value, n, tone }) {
   return (
-    <div className="rounded-xl bg-raised px-3 py-2">
-      <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
-        <span className={`h-2.5 w-2.5 rounded-sm ${tone}`} /> {label}
-      </p>
-      <p className="text-2xl font-semibold">
+    <div className="bg-raised">
+      <span className={`block h-1 ${tone}`} />
+      <p className="px-2 pt-1 text-xs font-medium text-muted">{label}</p>
+      <p className="num px-2 pb-1 font-cond text-3xl font-bold leading-tight">
         {value}
         <span className="ml-1.5 text-sm font-medium text-muted">{percent(n ? value / n : null)}</span>
       </p>
@@ -25,12 +24,13 @@ function TeamPanel({ team, rows, metric, period, line, title }) {
   const { t } = useTranslation();
   const result = summarise(rows, metric, period, line);
   return (
-    <section className="card p-3">
-      <header className="mb-2 flex items-center gap-2">
-        {team && <TeamLogo team={team} size={22} />}
-        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h3>
-        <span className="text-xs text-muted">{t('lines.matches', { count: result.n })}</span>
+    <section className="sheet">
+      <header className="bar !normal-case !tracking-normal">
+        {team && <TeamLogo team={team} size={18} />}
+        <h3 className="min-w-0 flex-1 truncate text-base">{title}</h3>
+        <span className="text-xs font-medium text-muted">{t('lines.matches', { count: result.n })}</span>
       </header>
+      <div className="p-3">
       {result.n === 0 ? (
         <p className="py-4 text-center text-sm text-muted">{t('lines.none')}</p>
       ) : (
@@ -62,7 +62,7 @@ function TeamPanel({ team, rows, metric, period, line, title }) {
                   </td>
                   <td className="num w-16 py-1 text-right font-semibold">
                     {p.value}
-                    <span className={`ml-1.5 inline-block h-2 w-2 rounded-sm ${p.value > line ? 'bg-over' : p.value < line ? 'bg-under' : 'bg-muted'}`} />
+                    <span className={`ml-1.5 inline-block h-2 w-2 ${p.value > line ? 'bg-over' : p.value < line ? 'bg-under' : 'bg-muted'}`} />
                   </td>
                 </tr>
               ))}
@@ -70,6 +70,7 @@ function TeamPanel({ team, rows, metric, period, line, title }) {
           </table>
         </>
       )}
+      </div>
     </section>
   );
 }
@@ -95,15 +96,15 @@ export default function LineExplorer({ match, history }) {
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted">{t('lines.intro')}</p>
-      <div className="card space-y-2.5 p-3">
+      <div className="sheet space-y-2.5 p-3">
         <div>
           <p className="label mb-1">{t('lines.what')}</p>
-          <Chips label={t('lines.what')} value={metric.id} onChange={setMetricId} options={metrics.map((m) => ({ value: m.id, label: t(`lines.metric.${m.id}`) }))} />
+          <Choice strip label={t('lines.what')} value={metric.id} onChange={setMetricId} options={metrics.map((m) => ({ value: m.id, label: t(`lines.metric.${m.id}`) }))} />
         </div>
         {metric.periods.length > 1 && (
           <div>
             <p className="label mb-1">{t('lines.period')}</p>
-            <Chips label={t('lines.period')} value={period} onChange={setPeriodId} options={metric.periods.map((p) => ({ value: p, label: t(`lines.periodName.${p}`) }))} />
+            <Choice strip label={t('lines.period')} value={period} onChange={setPeriodId} options={metric.periods.map((p) => ({ value: p, label: t(`lines.periodName.${p}`) }))} />
           </div>
         )}
         <div className="flex items-end gap-2">

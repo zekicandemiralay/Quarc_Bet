@@ -20,7 +20,7 @@ export default function UpdateBanner() {
 
   if (!update) return null;
   return (
-    <div className="flex items-center justify-center gap-3 bg-brand px-4 py-1.5 text-center text-xs font-semibold text-black">
+    <div className="flex items-center justify-center gap-3 bg-accent px-4 py-1.5 text-center text-xs font-bold text-black">
       <span>{t('settings.available', { v: update.latest })}</span>
       <button type="button" className="underline underline-offset-2" onClick={() => installUpdate(update)}>
         {t('settings.install')}

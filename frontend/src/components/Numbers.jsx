@@ -22,10 +22,10 @@ export default function Numbers({ columns, sport }) {
     );
   };
   return (
-    <section className="card overflow-x-auto">
+    <section className="sheet overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-line text-xs">
+          <tr className="border-b border-line bg-raised text-xs">
             <th className="px-3 py-2 text-left font-medium text-muted">{t('numbers.what')}</th>
             {columns.map((c) => (
               <th key={c.title} className="max-w-0 px-2 py-2 text-right font-semibold" style={{ width: columns.length > 1 ? '27%' : '35%' }}>
@@ -35,12 +35,12 @@ export default function Numbers({ columns, sport }) {
             ))}
           </tr>
         </thead>
-        <tbody className="num">
+        <tbody className="num font-cond text-base">
           {ids.map((id) => (
             <tr key={id} className="border-t border-line first:border-t-0">
-              <td className="px-3 py-1.5 text-muted">{t(`numbers.${sport === 2 ? 'basketball' : 'football'}.${id}`)}</td>
+              <td className="px-3 py-1 font-sans text-sm text-muted">{t(`numbers.${sport === 2 ? 'basketball' : 'football'}.${id}`)}</td>
               {columns.map((c) => (
-                <td key={c.title} className="px-2 py-1.5 text-right font-semibold">
+                <td key={c.title} className="px-2 py-1 text-right font-bold">
                   {cell(c, id)}
                 </td>
               ))}

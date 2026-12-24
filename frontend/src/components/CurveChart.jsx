@@ -97,7 +97,7 @@ export default function CurveChart({ points, series, title, zero = false }) {
         )}
         {active && (
           <div
-            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-line bg-card px-2 py-1 text-xs shadow-lg"
+            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 whitespace-nowrap border border-ink bg-card px-2 py-1 text-xs shadow-lg"
             style={{ left: Math.min(Math.max(x(active.n), 90), width - 90) }}
           >
             <p className="text-muted">

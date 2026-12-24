@@ -9,11 +9,11 @@ import useWidth from './useWidth';
 const HEIGHT = 170;
 const PAD = { top: 18, bottom: 18, left: 30, right: 4 };
 
-/** A column from the line (square end) to the value (4px rounded end). */
+/** A column from the line (square end) to the value (2px rounded end). */
 function columnPath(x, w, yLine, yValue) {
   const up = yValue < yLine;
   const h = Math.abs(yLine - yValue);
-  const r = Math.min(4, h, w / 2);
+  const r = Math.min(2, h, w / 2);
   const dir = up ? 1 : -1;
   return `M${x},${yLine} V${yValue + dir * r} Q${x},${yValue} ${x + r},${yValue} H${x + w - r} Q${x + w},${yValue} ${x + w},${yValue + dir * r} V${yLine} Z`;
 }
@@ -44,10 +44,10 @@ export default function ValuesChart({ points, line, title }) {
         <span className="font-semibold">{title}</span>
         <span className="flex items-center gap-3 text-muted">
           <span className="flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm bg-over" /> {t('lines.over')}
+            <span className="h-2.5 w-2.5 bg-over" /> {t('lines.over')}
           </span>
           <span className="flex items-center gap-1">
-            <span className="h-2.5 w-2.5 rounded-sm bg-under" /> {t('lines.under')}
+            <span className="h-2.5 w-2.5 bg-under" /> {t('lines.under')}
           </span>
         </span>
       </figcaption>
@@ -100,7 +100,7 @@ export default function ValuesChart({ points, line, title }) {
         )}
         {active && (
           <div
-            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg border border-line bg-card px-2 py-1 text-xs shadow-lg"
+            className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 whitespace-nowrap border border-ink bg-card px-2 py-1 text-xs shadow-lg"
             style={{ left: Math.min(Math.max(PAD.left + (hover + 0.5) * band, 70), width - 70) }}
           >
             <p className="font-bold">{active.value}</p>

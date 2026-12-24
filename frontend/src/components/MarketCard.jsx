@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSlip, { sameBet } from '../store/slipStore';
-import { marketName, odd, outcomeName } from '../lib/format';
-import HitBar from './HitBar';
+import { marketName, odd, outcomeName, price } from '../lib/format';
+import Rate from './Rate';
 
-const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_3.5rem_2.75rem_2.75rem_2.75rem_3rem] items-center gap-1.5';
+const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_3.75rem_2.5rem_2.5rem_2.5rem_3rem] items-center gap-1 pl-3 pr-2';
 
 const count = (c) => (c && c.n ? `${c.hit}/${c.n}` : '–');
 
+/** iddaa's price as a button that puts the bet on the coupon; plain figures once it can no longer be taken. */
 export function OddButton({ match, market, outcome }) {
   const { t } = useTranslation();
   const toggle = useSlip((s) => s.toggle);
@@ -17,15 +18,15 @@ export function OddButton({ match, market, outcome }) {
   };
   const chosen = useSlip((s) => s.legs.some((l) => sameBet(l, leg)));
   const open = match.status === 'scheduled' && match.start * 1000 > Date.now() && outcome.odd > 1;
-  if (!open) return <span className="num block text-center text-xs font-semibold text-muted">{odd(outcome.odd)}</span>;
+  if (!open) return <span className="num block text-center font-cond text-sm font-semibold text-muted">{price(outcome.odd)}</span>;
   return (
     <button
       type="button"
       aria-pressed={chosen}
       aria-label={`${t('match.addToSlip')}: ${outcomeName(outcome.name)} ${odd(outcome.odd)}`}
       onClick={() => toggle(leg)}
-      className={`num w-full rounded-lg border px-1 py-1.5 text-xs font-bold transition ${
-        chosen ? 'border-brand bg-brand text-black' : 'border-line bg-raised hover:border-brand'
+      className={`num h-8 w-full rounded-sm border font-cond text-base font-bold transition ${
+        chosen ? 'border-brand bg-brand text-card' : 'border-line bg-raised hover:border-ink'
       }`}
     >
       {odd(outcome.odd)}
@@ -33,46 +34,47 @@ export function OddButton({ match, market, outcome }) {
   );
 }
 
+/** One bet type: a row per outcome, with how often it came true for each side. */
 export default function MarketCard({ match, market }) {
   const { t } = useTranslation();
   const [info, setInfo] = useState(false);
   return (
-    <section className="card overflow-hidden">
-      <header className="flex items-start justify-between gap-2 border-b border-line px-3 py-2">
-        <h3 className="text-sm font-semibold">{marketName(market.name)}</h3>
+    <section className="sheet">
+      <header className="flex items-center gap-2 border-b border-line bg-raised py-1 pl-3 pr-2">
+        <h3 className="min-w-0 flex-1 font-cond text-base font-bold leading-tight">{marketName(market.name)}</h3>
         {market.info && (
-          <button type="button" aria-expanded={info} aria-label={t('match.rowsHelp')} onClick={() => setInfo(!info)} className="shrink-0 rounded-full border border-line px-1.5 text-xs text-muted">
-            i
+          <button type="button" aria-expanded={info} aria-label={t('match.rowsHelp')} onClick={() => setInfo(!info)} className="h-6 w-6 shrink-0 font-cond text-sm font-bold text-muted hover:text-ink">
+            ?
           </button>
         )}
       </header>
-      {info && <p className="border-b border-line bg-raised px-3 py-2 text-xs text-muted">{market.info}</p>}
-      <div className={`${COLUMNS} px-3 pt-2 text-[10px] font-semibold uppercase text-muted`} aria-hidden="true">
+      {info && <p className="border-b border-line px-3 py-2 text-xs text-muted">{market.info}</p>}
+      <div className={`${COLUMNS} border-b border-line py-0.5 text-2xs font-semibold uppercase text-muted`} aria-hidden="true">
         <span>{t('match.outcome')}</span>
         <span className="text-center">{t('match.odd')}</span>
         <span className="text-center">{t('match.home')}</span>
         <span className="text-center">{t('match.away')}</span>
         <span className="truncate text-center">H2H</span>
-        <span className="text-right">%</span>
+        <span className="text-center">%</span>
       </div>
-      <ul className="pb-1">
+      <ul className="divide-y divide-line">
         {market.outcomes.map((o) => (
-          <li key={o.name} className={`${COLUMNS} px-3 py-1.5`}>
-            <span className="truncate text-sm font-medium">{outcomeName(o.name)}</span>
+          <li key={o.name} className={`${COLUMNS} min-h-10 py-1`}>
+            <span className="truncate text-sm font-semibold">{outcomeName(o.name)}</span>
             <span className="min-w-0">
               <OddButton match={match} market={market} outcome={o} />
               {o.foreign && (
-                <span className="num mt-0.5 block text-center text-[10px] text-muted" title={t('match.foreignOdd')}>
+                <span className="num block text-center font-cond text-2xs text-muted" title={t('match.foreignOdd')}>
                   {t('match.foreignShort')} {odd(o.foreign)}
                 </span>
               )}
             </span>
             {[o.home, o.away, o.h2h].map((c, i) => (
-              <span key={i} className={`num text-center text-xs ${c?.n && c.hit / c.n >= 0.7 ? 'font-bold' : 'text-muted'}`} title={c?.n ? t('match.hitOf', c) : undefined}>
+              <span key={i} className={`num text-center font-cond text-sm ${c?.n && c.hit / c.n >= 0.7 ? 'font-bold' : 'text-muted'}`} title={c?.n ? t('match.hitOf', c) : undefined}>
                 {count(c)}
               </span>
             ))}
-            <HitBar rate={o.rate} title={t('match.combined')} />
+            <Rate rate={o.rate} title={t('match.combined')} />
           </li>
         ))}
       </ul>
