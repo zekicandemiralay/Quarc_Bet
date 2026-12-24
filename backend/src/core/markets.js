@@ -290,7 +290,8 @@ function evaluate(key, sov, outcomeName, sample) {
 
 /**
  * A foreign bookmaker's price (`matches.market_odds`) for the very same bet, or null. It has the result and one total
- * line: basketball's winner is its `1_2`, and a three-way `1_1` needs a price on the draw.
+ * line: basketball's winner is its `1_2`, and a three-way `1_1` needs a price on the draw. Double chance (`2_92`) is
+ * what a stake split over its two results would pay.
  */
 function foreignPrice(prices, key, sov, outcomeName) {
   if (!prices) return null;
@@ -298,6 +299,10 @@ function foreignPrice(prices, key, sov, outcomeName) {
   let odd = null;
   if (key === '1_1' && prices.draw) odd = { 1: prices.home, 0: prices.draw, 2: prices.away }[word];
   else if (key === '1_2') odd = { 1: prices.home, 2: prices.away }[word];
+  else if (key === '2_92' && prices.home && prices.draw && prices.away) {
+    const pair = { '1 ve 0': [prices.home, prices.draw], '1 ve 2': [prices.home, prices.away], '0 ve 2': [prices.draw, prices.away] }[word];
+    if (pair) odd = Math.round(100 / (1 / pair[0] + 1 / pair[1])) / 100;
+  }
   else if ((key === '2_101' || key === '2_114') && prices.line === Number(sov)) odd = { ust: prices.over, alt: prices.under }[word];
   return odd > 1 ? odd : null;
 }

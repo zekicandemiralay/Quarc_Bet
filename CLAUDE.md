@@ -31,7 +31,8 @@ See README.md for what the app does and how it is run. This file is what is easy
   automated access is not used.
 - `matches.odds` is iddaa's last price before kick-off, `matches.market_odds` a foreign bookmaker's
   (`jobs/foreign.js`: the current one while the match is to come, the closing one afterwards). Wherever iddaa's
-  price is shown, show the foreign one beside it, and only for the very same bet (`foreignPrice`).
+  price is shown, show the foreign one beside it, and only for the very same bet (`foreignPrice`; double chance is
+  worked out from the three result prices).
 - iddaa lists 1.00 for a side it is not taking bets on: that is no price.
 - No default for `JWT_SECRET`.
 - `local/server.js` has no sign-in: it must keep listening on 127.0.0.1 only and refusing other Host names and origins.

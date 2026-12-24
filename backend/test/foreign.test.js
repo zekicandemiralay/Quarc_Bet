@@ -73,5 +73,8 @@ test('a foreign price is given only for the very same bet', () => {
   assert.equal(foreignPrice(priced, '2_114', '215.5', 'Üst'), null);
   assert.equal(foreignPrice(priced, '1_1', null, '1'), null, 'the winner with overtime is not the result without it');
   assert.equal(foreignPrice({ ...priced, draw: 3.4 }, '1_1', null, '0'), 3.4);
+  // Half the money at 2 and half at 4, shared so that either pays the same: 1 / (1/2 + 1/4).
+  assert.equal(foreignPrice({ home: 2, draw: 4, away: 5 }, '2_92', null, '1 ve 0'), 1.33);
+  assert.equal(foreignPrice(priced, '2_92', null, '1 ve 0'), null);
   assert.equal(foreignPrice(null, '1_2', null, '1'), null);
 });
