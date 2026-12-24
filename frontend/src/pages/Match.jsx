@@ -6,7 +6,7 @@ import useLive, { withLive } from '../store/liveStore';
 import usePrefs from '../store/prefsStore';
 import { dayName, stamp, time } from '../lib/format';
 import MarketCard from '../components/MarketCard';
-import { clockOf } from '../components/MatchRow';
+import { clockOf, quartersOf } from '../components/MatchRow';
 import LineExplorer from '../components/LineExplorer';
 import FormTable from '../components/FormTable';
 import Timeline from '../components/Timeline';
@@ -23,7 +23,7 @@ function Head({ match }) {
     ? [live?.period ? t(`state.${live.period}`, live.period) : t('state.live'), match.sport === 1 && live?.minute && live.period !== 'HT' ? `${live.minute}${live.stoppage ? `+${live.stoppage}` : ''}'` : null,
       match.sport === 2 ? clockOf(live) : null].filter(Boolean).join(' · ')
     : status === 'finished' ? t('state.FT') : status === 'scheduled' ? `${dayName(match.start)} · ${time(match.start)}` : t(`state.${status}`);
-  const quarters = live?.home?.q?.length ? live.home.q.map((v, i) => [v, live.away.q?.[i] ?? 0]) : match.periods;
+  const quarters = quartersOf(match);
   const ht = live && live.home.ht !== null && live.home.ht !== undefined ? [live.home.ht, live.away.ht] : match.ht;
 
   const side = (team) => (
@@ -112,9 +112,10 @@ export default function Match() {
   if (!data || String(data.match.id) !== String(id)) return <Loading />;
 
   const match = withLive(data.match, liveState ? { [data.match.id]: liveState } : {});
-  const running = match.status === 'live' || match.status === 'finished';
-  const tabs = ['stats', 'numbers', 'lines', 'form', ...(running ? ['live'] : []), ...(data.standings ? ['table'] : [])];
-  const fallback = match.status === 'live' ? 'live' : 'stats';
+  // Goals, cards and possession: only football has them, so only a football match has that tab.
+  const events = match.sport === 1 && (match.status === 'live' || match.status === 'finished');
+  const tabs = ['stats', 'numbers', 'lines', 'form', ...(events ? ['live'] : []), ...(data.standings ? ['table'] : [])];
+  const fallback = events && match.status === 'live' ? 'live' : 'stats';
   const tab = tabs.includes(search.get('tab')) ? search.get('tab') : fallback;
   const history = ['stats', 'numbers', 'lines', 'form'].includes(tab);
 

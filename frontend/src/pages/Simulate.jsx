@@ -45,7 +45,9 @@ function Single({ path, compNames }) {
   const { data, error, stale, reload } = useData(path);
   if (error && (!data || stale)) return <ErrorBox error={error} retry={reload} />;
   if (!data) return <Loading />;
-  if (!data.picks) return <Empty>{t('sim.noPicks')}</Empty>;
+  // Some numbers (first-half corners) are known for few past matches: then a lower hit rate would not help.
+  const scarce = !data.settings.team && data.scope >= 200 && data.eligible < data.scope / 10;
+  if (!data.picks) return <Empty>{t(scarce ? 'sim.scarce' : 'sim.noPicks', data)}</Empty>;
   const verdict = verdictOf(data);
   const profits = [data.flat && 'flat', data.market && 'market'].filter(Boolean);
 
@@ -64,6 +66,7 @@ function Single({ path, compNames }) {
         {verdict && t(`sim.verdict${verdict}`)} {data.picks < 30 && <span className="text-muted">{t('sim.smallSample', { n: data.picks })}</span>}
       </p>
       {data.bet.auto && <p className="text-xs text-muted">{t('sim.autoHelp')}</p>}
+      {scarce && <p className="text-xs text-muted">{t('sim.scarce', data)}</p>}
 
       <section className="space-y-2">
         <h3 className="text-sm font-bold">{t('sim.money')}</h3>

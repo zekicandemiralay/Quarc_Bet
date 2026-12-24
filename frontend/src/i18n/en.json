@@ -292,6 +292,7 @@
     "result": "Result",
     "support": "Home · Away",
     "noPicks": "No match met this rule. Try a lower required hit rate.",
+    "scarce": "Only {{eligible}} of {{scope}} past matches can be judged for this bet: the number it needs is not known for the others.",
     "smallSample": "Small sample ({{n}} bets): luck decides a lot of it.",
     "verdictGood": "This rule did clearly better than betting blindly.",
     "verdictSame": "No clear difference from betting blindly: luck can explain it.",

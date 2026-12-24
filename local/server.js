@@ -37,6 +37,8 @@ function createApp() {
     req.user = USER;
     next();
   }, apiRoutes);
+  // Not one of the app's pages: without this an unknown address was answered with the web app itself.
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'No such route' }));
 
   app.use(express.static(paths.web));
   app.get('*', (_req, res) => res.sendFile(path.join(paths.web, 'index.html')));

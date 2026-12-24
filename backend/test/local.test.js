@@ -30,6 +30,7 @@ test('the local app answers its own pages only, without a sign-in', async () => 
   const { port } = server.address();
   try {
     assert.equal((await ask(port, '/api/status')).status, 200);
+    assert.equal((await ask(port, '/api/no-such-thing')).status, 404);
     assert.equal(JSON.parse((await ask(port, '/api/auth/me')).body).username, 'local');
     // Another host name pointing here, and another page posting here.
     assert.equal((await ask(port, '/api/status', { headers: { host: 'evil.example' } })).status, 403);

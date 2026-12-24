@@ -43,6 +43,16 @@ function periodsOf(home, away) {
     .map((n) => [h.get(n) ?? 0, a.get(n) ?? 0]);
 }
 
+/**
+ * iddaa leaves overtime out of its quarters. A game level after four of them with points beyond went to overtime:
+ * what is left of the final score is that period (without it the game would settle as "no overtime").
+ */
+function withOvertime(periods, h, a) {
+  if (periods.length !== 4) return periods;
+  const [qh, qa] = periods.reduce(([x, y], p) => [x + p[0], y + p[1]], [0, 0]);
+  return qh === qa && h >= qh && a >= qa && h + a > qh + qa ? [...periods, [h - qh, a - qa]] : periods;
+}
+
 /** A bulletin entry -> our event. */
 function parseEvent(e) {
   return {
@@ -89,7 +99,7 @@ function parseRecentMatch(sport, m) {
     source: 'iddaa',
   };
   if (sport === config.BASKETBALL) {
-    const periods = periodsOf(m.h.ps, m.a.ps);
+    const periods = withOvertime(periodsOf(m.h.ps, m.a.ps), m.h.rs, m.a.rs);
     // iddaa now and then lists quarters that fall short of the final score: better none than wrong ones.
     const adds = (side, total) => periods.reduce((s, p) => s + p[side], 0) === total;
     if (periods.length && adds(0, m.h.rs) && adds(1, m.a.rs)) {
@@ -241,7 +251,12 @@ function parseScore(entry) {
   let period = label;
   const quarters = Math.max(home?.q.length || 0, away?.q.length || 0);
   // "Stopped" (a time-out, a break) carries no quarter of its own: take it from the quarters scored so far.
-  if (state === 'live' && !period && entry.sid === config.BASKETBALL && quarters) period = quarters > 4 ? 'OT' : `Q${quarters}`;
+  if (state === 'live' && !period && entry.sid === config.BASKETBALL && quarters) {
+    // Half time comes as "stopped" too: two quarters played, and the clock run out or already set for the third.
+    const halfTime = quarters === 2 && !num(entry.sec) && [0, 10, 12].includes(num(entry.min) ?? 0)
+      && (home.q[1] || 0) + (away.q[1] || 0) > 0;
+    period = halfTime ? 'HT' : quarters > 4 ? 'OT' : `Q${quarters}`;
+  }
   return {
     state,
     period,
@@ -282,4 +297,5 @@ module.exports = {
   parseBasketballStandings,
   mergeScore,
   parseScore,
+  withOvertime,
 };

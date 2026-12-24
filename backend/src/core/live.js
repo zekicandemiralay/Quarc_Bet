@@ -16,6 +16,7 @@ let followed = new Map(); // iddaa event id -> { matchId, sport }
 let followedAt = 0;
 
 const now = () => Math.floor(Date.now() / 1000);
+const AFTER_FIRST_HALF = new Set(['HT', '2H', 'ET', 'AET', 'PEN', 'Q3', 'Q4', 'OT', 'B3', 'B4']);
 
 function followedEvents(force = false) {
   if (force || Date.now() - followedAt > 20000) {
@@ -37,15 +38,19 @@ function compose(match) {
 
   const states_ = [i?.state, eRunning ? e.status : null];
   const state = states_.includes('finished') ? 'finished' : states_.includes('live') ? 'live' : states_.find(Boolean);
+  const period = state === 'finished' ? 'FT' : i?.period || e?.period || null;
+  // iddaa fills in its half-time score while the first half is still being played: it is the score so far,
+  // and is only taken once that half is over.
+  const quarters = Math.max(i?.home?.q?.length || 0, i?.away?.q?.length || 0);
+  const halfDone = state === 'finished' || AFTER_FIRST_HALF.has(period) || (match.sport === config.BASKETBALL && quarters >= 3);
 
   const side = (key, scoreKey, htKey, sfx) => {
     const s = i?.[key];
     const stats = e?.stats || {};
     const q = s?.q?.length ? s.q : null;
-    let ht = s?.ht ?? (eRunning ? e[htKey] : null);
-    if (ht === null && q && match.sport === config.BASKETBALL && (q.length >= 3 || (state === 'live' && i?.period === 'HT'))) {
-      ht = q[0] + q[1];
-    }
+    let ht = (halfDone ? s?.ht : null) ?? (eRunning ? e[htKey] : null);
+    // The first two quarters only once a third has begun (or at half time): a game in two halves has no more than two.
+    if (ht === null && q && match.sport === config.BASKETBALL && (q.length >= 3 || (period === 'HT' && q.length === 2))) ht = q[0] + q[1];
     return {
       score: s?.score ?? (eRunning ? e[scoreKey] : null),
       regular: s?.regular ?? null,
@@ -60,15 +65,23 @@ function compose(match) {
     };
   };
 
+  const home = side('home', 'hs', 'htH', 'h');
+  const away = side('away', 'as', 'htA', 'a');
+  if (match.sport === config.BASKETBALL && (state === 'finished' || period === 'OT') && home.q && away.q?.length === home.q.length) {
+    const full = iddaa.withOvertime(home.q.map((v, n) => [v, away.q[n]]), home.score, away.score);
+    home.q = full.map((p) => p[0]);
+    away.q = full.map((p) => p[1]);
+  }
+
   return {
     matchId: match.id,
     state,
-    period: state === 'finished' ? 'FT' : i?.period || e?.period || null,
+    period,
     minute: state === 'live' ? i?.minute ?? e?.minute ?? null : null,
     second: state === 'live' && match.sport === config.BASKETBALL ? i?.second ?? null : null,
     stoppage: state === 'live' ? e?.stoppage ?? null : null,
-    home: side('home', 'hs', 'htH', 'h'),
-    away: side('away', 'as', 'htA', 'a'),
+    home,
+    away,
   };
 }
 

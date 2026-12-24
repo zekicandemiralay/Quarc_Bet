@@ -292,6 +292,7 @@
     "result": "Sonuç",
     "support": "Ev · Dep",
     "noPicks": "Bu kurala uyan hiçbir maç çıkmadı. Gereken isabeti düşürmeyi dene.",
+    "scarce": "Bu bahis geçmiş {{scope}} maçın yalnızca {{eligible}} tanesinde değerlendirilebiliyor: gereken sayı diğerlerinde bilinmiyor.",
     "smallSample": "Örnek küçük ({{n}} bahis): sonuç şansa çok bağlı.",
     "verdictGood": "Bu kural, kör oynamaktan belirgin biçimde daha iyi tutmuş.",
     "verdictSame": "Kör oynamaktan belirgin bir farkı yok: fark şansla açıklanabilir.",

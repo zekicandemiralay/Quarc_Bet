@@ -7,6 +7,12 @@ import { TeamLogo } from './ui';
 export const clockOf = (live) =>
   live && live.period !== 'HT' && (live.minute > 0 || live.second > 0) ? `${live.minute ?? 0}:${String(live.second ?? 0).padStart(2, '0')}` : null;
 
+/** A basketball score quarter by quarter as [home, away] pairs: the live ones while there are any. */
+export const quartersOf = (match) => {
+  const { live } = match;
+  return live?.home?.q?.length ? live.home.q.map((v, i) => [v, live.away.q?.[i] ?? 0]) : match.periods || [];
+};
+
 /** The little column on the left: kick-off time, or how far the match has got. */
 export function When({ match }) {
   const { t } = useTranslation();
@@ -51,6 +57,7 @@ export default function MatchRow({ match }) {
   const { t } = useTranslation();
   const [hs, as] = match.score || [null, null];
   const done = match.status === 'finished';
+  const quarters = match.sport === 2 && match.status !== 'scheduled' ? quartersOf(match) : [];
   return (
     <Link to={`/match/${match.id}`} className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-2 px-3 py-2.5 transition hover:bg-raised">
       <When match={match} />
@@ -66,9 +73,19 @@ export default function MatchRow({ match }) {
               {odd(o.odd)}
             </span>
           ))}
-        {match.status !== 'scheduled' && match.ht && (
-          <span className="num self-center text-[11px] text-muted">
-            {match.sport === 1 ? `${t('form.ht')} ${match.ht[0]}-${match.ht[1]}` : match.periods?.map((p) => `${p[0]}-${p[1]}`).join(' ')}
+        {match.sport === 1 && match.status !== 'scheduled' && match.ht && (
+          <span className="num self-center text-[11px] text-muted">{`${t('form.ht')} ${match.ht[0]}-${match.ht[1]}`}</span>
+        )}
+        {quarters.length > 0 && (
+          // One line per team, level with its name.
+          <span className="num flex flex-col justify-center gap-1 text-[11px] leading-5 text-muted">
+            {[0, 1].map((side) => (
+              <span key={side} className="flex justify-end gap-1">
+                {quarters.map((q, i) => (
+                  <span key={i} className="w-4 text-right">{q[side]}</span>
+                ))}
+              </span>
+            ))}
           </span>
         )}
       </span>
