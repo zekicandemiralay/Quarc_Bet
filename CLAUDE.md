@@ -20,6 +20,9 @@ See README.md for what the app does and how it is run. This file is what is easy
   keyed `${t}_${st}`.
 - Football result bets are on 90 minutes; basketball ones include overtime unless the market says otherwise.
 - The simulation must never use a match, or anything after it, to judge that match.
+- A simulated line never comes from the two teams' own recent games: at their middle value no pick can ever qualify.
+- A source's zero is not always a count: ESPN sends all-zero statistics for matches it does not track
+  (`sources/espn.js`). Missing numbers stay null, so they are left out.
 - Outside sources: keep the honest User-Agent and the per-host gaps in `sources/http.js`. A source that refuses
   automated access is not used.
 - No default for `JWT_SECRET`.

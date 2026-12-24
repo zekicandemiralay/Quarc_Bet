@@ -16,7 +16,9 @@ It never takes a bet and never touches money. Coupons in the app are virtual.
   shares, clean sheets, half times, corners, cards, quarter by quarter.
 - **Picks**: the choices of the coming matches that came true most often.
 - **Simulation**: "what if I had played this on every past match?", judging each match only on what was known
-  before it. It can try all bets at once.
+  before it. It can try all bets at once, and lists only what did better than betting blindly. A basketball line
+  left empty is what was usual in the league before each match; iddaa prices every match's own line, so money counted
+  that way flatters.
 - **Coupons**: virtual coupons, settled by themselves when the matches end.
 - Turkish and English, light and dark.
 

@@ -8,17 +8,20 @@
 const config = require('../config');
 const { getDb } = require('../db');
 const store = require('./store');
-const { sampleOf, autoLine, tally } = require('./stats');
+const { sampleOf, usualLine, tally } = require('./stats');
 const { MARKETS, evaluate } = require('./markets');
 const { plain } = require('./names');
 
 const DAY = 86400;
 const CACHE_MS = 5 * 60 * 1000;
+// What a league's usual line is taken from: its last matches, each one over before the kick-off in question.
+const LEAGUE_WINDOW = 200;
+const OVER_AFTER = 4 * 3600;
 
 const OU = ['Üst', 'Alt'];
 const SIDES = ['1', '0', '2'];
 
-// The bets that can be simulated. `lines`: the usual ones; `auto`: the line may follow the teams' recent values.
+// The bets that can be simulated. `lines`: the usual ones; `auto`: without a line, the league's usual one is taken.
 const CATALOG = {
   [config.FOOTBALL]: [
     { key: '1_1', outcomes: SIDES },
@@ -104,10 +107,25 @@ const forget = () => {
   results.clear();
 };
 
-/** Oldest first; `visit` sees each wanted match with only what was known before it. Pauses now and then (yield). */
+/**
+ * Oldest first; `visit` sees each wanted match with only what was known before it: the two teams' recent matches and
+ * the league's (`league`). Pauses now and then (yield).
+ */
 function* walkSteps(matches, { last, venue }, wanted, visit) {
   let visited = 0;
   const past = new Map(); // team id -> its matches so far, oldest first
+  const leagues = new Map(); // competition -> samples of its recent matches, oldest first
+  let over = 0; // matches[0..over) are in `leagues`
+  const leagueUpTo = (start) => {
+    for (; over < matches.length && matches[over].start <= start - OVER_AFTER; over += 1) {
+      const { comp, s0 } = matches[over];
+      if (!comp) continue;
+      if (!leagues.has(comp)) leagues.set(comp, []);
+      const list = leagues.get(comp);
+      list.push(s0);
+      if (list.length > LEAGUE_WINDOW) list.shift();
+    }
+  };
   // `atHome`: the team takes the home seat of the coming match (its samples carry it as `h`), else the away seat.
   const recent = (teamId, atHome) => {
     const list = past.get(teamId) || [];
@@ -120,8 +138,9 @@ function* walkSteps(matches, { last, venue }, wanted, visit) {
     return out;
   };
   for (const match of matches) {
+    leagueUpTo(match.start);
     if (wanted(match)) {
-      visit(match, { home: recent(match.homeId, true), away: recent(match.awayId, false) });
+      visit(match, { home: recent(match.homeId, true), away: recent(match.awayId, false), league: leagues.get(match.comp) || [] });
       visited += 1;
       if (visited % 100 === 0) yield;
     }
@@ -154,7 +173,11 @@ const walk = (...args) => finish(walkSteps(...args));
 
 function lineFor(bet, samples) {
   if (!bet.auto) return bet.sov;
-  const line = autoLine(bet.key, bet.quarter, samples);
+  // Asked for every outcome of a bet: worked out once per match.
+  samples.lines ||= new Map();
+  const id = `${bet.key}|${bet.quarter}`;
+  if (!samples.lines.has(id)) samples.lines.set(id, usualLine(bet.key, bet.quarter, samples.league));
+  const line = samples.lines.get(id);
   if (line === null) return undefined;
   return bet.quarter ? `${bet.quarter}|${line}` : String(line);
 }
@@ -449,7 +472,8 @@ function* scanSteps(input) {
       early: { wins: row.early[0], picks: row.early[1] },
       late: { wins: row.late[0], picks: row.late[1] },
     }))
-    // By what is safely there: the low end of the interval against blind betting.
+    // Only what did better than the same bet placed blindly, by what is safely there: the low end of the interval.
+    .filter((row) => row.lift > 0)
     .sort((a, b) => b.ci[0] - b.baseRate - (a.ci[0] - a.baseRate));
 
   const value = { settings, minPicks, matches: inScope.length, tried: bets.length, rows: rows.slice(0, 80) };

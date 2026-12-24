@@ -25,7 +25,7 @@ function useForm() {
 
 const verdictOf = (r) => (!r.ci || r.baseRate === null ? null : r.ci[0] > r.baseRate ? 'Good' : r.ci[1] < r.baseRate ? 'Bad' : 'Same');
 
-function Money({ title, data, note }) {
+function Money({ title, data, total, note }) {
   const { t } = useTranslation();
   if (!data) return null;
   return (
@@ -33,7 +33,7 @@ function Money({ title, data, note }) {
       label={title}
       tone={data.profit > 0 ? 'good' : data.profit < 0 ? 'bad' : undefined}
       value={signed(data.profit)}
-      hint={[data.n ? t('sim.nBets', { n: data.n }) : null, t('sim.roi', { roi: percent(data.roi, 1) }), data.avgOdd ? t('sim.avgOdd', { odd: odd(data.avgOdd) }) : null, note]
+      hint={[data.n ? t('sim.nBets', { count: data.n, total }) : null, t('sim.roi', { roi: percent(data.roi, 1) }), data.avgOdd ? t('sim.avgOdd', { odd: odd(data.avgOdd) }) : null, note]
         .filter(Boolean)
         .join(' · ')}
     />
@@ -63,14 +63,15 @@ function Single({ path, compNames }) {
       <p className="card px-3 py-2 text-sm">
         {verdict && t(`sim.verdict${verdict}`)} {data.picks < 30 && <span className="text-muted">{t('sim.smallSample', { n: data.picks })}</span>}
       </p>
+      {data.bet.auto && <p className="text-xs text-muted">{t('sim.autoHelp')}</p>}
 
       <section className="space-y-2">
         <h3 className="text-sm font-bold">{t('sim.money')}</h3>
         {data.flat || data.market || data.iddaa ? (
           <div className="grid gap-2 sm:grid-cols-3">
             {data.flat && <Money title={t('sim.flat', { odd: odd(data.flat.odd) })} data={data.flat} />}
-            <Money title={t('sim.market')} data={data.market} />
-            <Money title={t('sim.iddaa')} data={data.iddaa} />
+            <Money title={t('sim.market')} data={data.market} total={data.picks} />
+            <Money title={t('sim.iddaa')} data={data.iddaa} total={data.picks} />
           </div>
         ) : (
           <Empty>{t('sim.noPrice')}</Empty>
@@ -176,6 +177,7 @@ function Scan({ path, open }) {
   return (
     <div className={`space-y-2 ${stale ? 'opacity-50' : ''}`}>
       <p className="text-xs text-muted">{t('sim.scanHelp', { tried: data.tried })}</p>
+      {data.rows.some((r) => r.auto) && <p className="text-xs text-muted">{t('sim.autoHelp')}</p>}
       {data.rows.length === 0 && <Empty>{t('sim.scanNone')}</Empty>}
       {data.rows.map((r) => {
         const verdict = verdictOf(r);
@@ -184,6 +186,7 @@ function Scan({ path, open }) {
             <span className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 text-sm font-semibold">
                 {marketName(r.name)}: {outcomeName(r.outcome)}
+                {r.auto && <span className="ml-1.5 rounded bg-raised px-1.5 py-0.5 text-[10px] font-medium text-muted">{t('sim.usualLine')}</span>}
               </span>
               <span className="num shrink-0 text-base font-bold">{percent(r.hitRate)}</span>
             </span>

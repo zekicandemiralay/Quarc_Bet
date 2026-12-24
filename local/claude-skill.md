@@ -29,5 +29,7 @@ When answering from it:
 - Say how many matches a number rests on, and where the data is thin.
 - These are counts of what happened, not predictions, and a bet picked out of many tries looks better than it is.
   Say so when the answer is about what to bet on.
+- A simulation marked `league line` had no line given: it used what was usual in the league. Real bookmakers price
+  each match, so never present its money figures as profit that could have been made.
 - iddaa writes outcomes as `1`, `0` (draw), `2`, `Alt` (under), `Üst` (over), `Var` (yes), `Yok` (no).
 - Only the followed leagues are there (`node "{{BETQ}}" leagues`). Do not fill gaps from memory: say it is not covered.

@@ -103,6 +103,15 @@ CREATE TABLE IF NOT EXISTS coupon_legs (
 CREATE INDEX IF NOT EXISTS coupon_legs_coupon ON coupon_legs(coupon_id);
 `;
 
+// Takes out the zeros ESPN sends for a match it did not track (see sources/espn.js) where they were stored as counts.
+// Run at every start: it finds nothing once the data is clean.
+const UNTRACKED = ['ch', 'ca', 'shotsH', 'shotsA', 'sotH', 'sotA', 'possH', 'possA', 'foulsH', 'foulsA'];
+const DROP_FALSE_ZEROS = `
+UPDATE matches SET stats = json_remove(stats, ${UNTRACKED.map((k) => `'$.${k}'`).join(', ')})
+WHERE sport = 1 AND status = 'finished'
+  AND ${['ch', 'ca', 'shotsH', 'shotsA', 'foulsH', 'foulsA', 'possH', 'possA'].map((k) => `json_extract(stats, '$.${k}') = 0`).join(' AND ')}
+`;
+
 function initDb(file = config.dbPath) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   db = new Database(file);
@@ -110,6 +119,7 @@ function initDb(file = config.dbPath) {
   db.pragma('synchronous = NORMAL');
   db.pragma('foreign_keys = ON');
   db.exec(SCHEMA);
+  db.exec(DROP_FALSE_ZEROS);
   return db;
 }
 

@@ -179,6 +179,8 @@ function marketLines(market) {
 
 // ---- the questions ----
 
+const LEAGUE_LINE = '[league line] is what was usual in the league before each match. iddaa prices each match’s own line, so money counted against a league line flatters the picks.';
+
 const commands = {
   async status() {
     const found = await ping();
@@ -277,7 +279,7 @@ const commands = {
 
   async bets(_words, flags) {
     const d = await api(`/api/simulate/options?sport=${sportOf(flags.sport) || 1}`);
-    for (const b of d.bets) console.log(`${b.key.padEnd(8)} ${b.name.en.padEnd(52)} outcomes: ${b.outcomes.join(', ')}${b.lines ? `   lines: ${b.lines.join(', ')}` : ''}${b.auto ? '   line: follows the teams unless given' : ''}`);
+    for (const b of d.bets) console.log(`${b.key.padEnd(8)} ${b.name.en.padEnd(52)} outcomes: ${b.outcomes.join(', ')}${b.lines ? `   lines: ${b.lines.join(', ')}` : ''}${b.auto ? '   line: the league’s usual one unless given' : ''}`);
     console.log(`\n${d.coverage.matches} past matches can be asked about.`);
   },
 
@@ -293,8 +295,9 @@ const commands = {
     console.log(`picked ${d.picks} of ${d.eligible} matches, won ${d.wins} (${pct(d.hitRate)}); betting it on every match wins ${pct(d.baseRate)}${d.ci ? `; 95% range ${pct(d.ci[0])}–${pct(d.ci[1])}` : ''}`);
     if (d.breakEvenOdd) console.log(`break-even odd ${d.breakEvenOdd}`);
     for (const [label, money] of [['at your odd', d.flat], ['at bookmaker closing odds', d.market], ['at iddaa odds seen', d.iddaa]]) {
-      if (money) console.log(`${label}: ${money.profit > 0 ? '+' : ''}${money.profit} units (${pct(money.roi)} per bet${money.n ? `, ${money.n} ${money.n === 1 ? 'bet' : 'bets'}` : ''})`);
+      if (money) console.log(`${label}: ${money.profit > 0 ? '+' : ''}${money.profit} units (${pct(money.roi)} per bet${money.n ? `, on ${money.n} of ${d.picks} bets` : ''})`);
     }
+    if (d.bet.auto) console.log(LEAGUE_LINE);
   },
 
   async scan(_words, flags) {
@@ -303,8 +306,10 @@ const commands = {
     if (flags.json) return console.log(JSON.stringify(d));
     console.log(`${d.tried} bets tried on ${d.matches} matches. Best against blind betting:`);
     for (const r of d.rows.slice(0, 20)) {
-      console.log(`${pct(r.hitRate).padStart(4)} vs ${pct(r.baseRate).padStart(4)}  ${String(r.picks).padStart(4)} picks  ${r.name.en}: ${r.outcome}${r.market ? `  (bookmaker odds: ${r.market.profit} units)` : ''}`);
+      console.log(`${pct(r.hitRate).padStart(4)} vs ${pct(r.baseRate).padStart(4)}  ${String(r.picks).padStart(4)} picks  ${r.name.en}: ${r.outcome}${r.auto ? '  [league line]' : ''}${r.market ? `  (bookmaker odds: ${r.market.profit} units on ${r.market.n})` : ''}`);
     }
+    if (!d.rows.length) console.log('  none did better than betting blindly');
+    else if (d.rows.slice(0, 20).some((r) => r.auto)) console.log(LEAGUE_LINE);
     console.log('Many bets are tried at once, so the top of the list flatters: check a find on another period before trusting it.');
   },
 

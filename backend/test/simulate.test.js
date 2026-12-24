@@ -61,33 +61,63 @@ test('both teams must qualify, unless the average rule is asked for', () => {
 });
 
 test('the scan tries every bet and reports the earlier and later half apart', () => {
-  season([3, 3, 3, 3, 3, 3, 3, 3, 3, 3]);
+  // Goalless to begin with, so that picking the good run beats picking every match.
+  season([0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]);
   const r = simulate.scan({ sport: 1, minPicks: 2, minSample: 3, minRate: 0.7, last: 5 });
-  assert.equal(r.matches, 10);
+  assert.equal(r.matches, 15);
   assert.ok(r.tried > 60);
   const over = r.rows.find((x) => x.key === '2_101' && x.sov === '2.5' && x.outcome === 'Üst');
-  assert.equal(over.picks, 7);
-  assert.equal(over.wins, 7);
-  assert.equal(over.early.picks + over.late.picks, 7);
+  assert.equal(over.picks, 6);
+  assert.equal(over.wins, 6);
+  assert.equal(over.early.picks + over.late.picks, 6);
 });
 
-test('basketball lines follow the teams when none is given', () => {
-  freshDb();
-  simulate.forget();
-  for (let i = 0; i < 8; i += 1) {
-    match('Ankara', 'Izmir', (8 - i) * 3, 80, 70, {
+/** A league match of two clubs of their own, with the same score in every quarter. */
+const code = (i) => String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26)); // names must not look alike
+const filler = (i, daysAgo, home, away) =>
+  match(`${code(i)}x`, `${code(i)}y`, daysAgo + i / 100, home * 4, away * 4, {
+    match: { sport: 2, compCode: 'bsl', compName: 'BSL' },
+    periods: Array.from({ length: 4 }, () => [home, away]),
+  });
+
+/** Two teams that meet every few days, the home side always scoring 30 in a quarter. */
+const fastStarters = (n) => {
+  for (let i = 0; i < n; i += 1) {
+    match('Ankara', 'Izmir', (n - i) * 3, 120, 60, {
       match: { sport: 2, compCode: 'bsl', compName: 'BSL' },
-      periods: [[25, 15], [20, 20], [20, 20], [15, 15]],
+      periods: Array.from({ length: 4 }, () => [30, 15]),
     });
   }
-  // The median is 25, so the automatic line is 25.5: always "under", never "over".
-  const under = simulate.simulate({ sport: 2, key: 'x_tqh', quarter: 1, outcome: 'Alt', minSample: 3 });
-  assert.equal(under.bet.auto, true);
-  assert.equal(under.recent[0].sov, '1|25.5');
-  assert.equal(under.hitRate, 1);
-  assert.equal(simulate.simulate({ sport: 2, key: 'x_tqh', quarter: 1, outcome: 'Üst', minSample: 3 }).picks, 0);
-  const fixed = simulate.simulate({ sport: 2, key: 'x_tqh', quarter: 1, line: 20.5, outcome: 'Üst', minSample: 3 });
-  assert.equal(fixed.hitRate, 1);
+};
+
+test('without a line, a basketball bet takes what was usual in the league before that match', () => {
+  freshDb();
+  simulate.forget();
+  for (let i = 0; i < 40; i += 1) filler(i, 100, 20, 18);
+  fastStarters(8);
+  // Played afterwards, far higher: none of it may touch the line of an earlier match.
+  for (let i = 0; i < 60; i += 1) filler(i, 1, 50, 45);
+  const r = simulate.simulate({ sport: 2, key: 'x_tqh', quarter: 1, outcome: 'Üst', minSample: 3 });
+  assert.equal(r.bet.auto, true);
+  // Recent form well above the usual line is what gets picked; a line taken from that form never could be.
+  assert.equal(r.picks, 5);
+  assert.equal(r.hitRate, 1);
+  assert.deepEqual([...new Set(r.recent.map((p) => p.sov))], ['1|20.5']);
+  const fixed = simulate.simulate({ sport: 2, key: 'x_tqh', quarter: 1, line: 40.5, outcome: 'Üst', minSample: 3 });
+  assert.equal(fixed.picks, 0);
+});
+
+test('a league too little played has no usual line', () => {
+  freshDb();
+  simulate.forget();
+  fastStarters(8);
+  assert.equal(simulate.simulate({ sport: 2, key: 'x_tqh', quarter: 1, outcome: 'Üst', minSample: 3 }).eligible, 0);
+});
+
+test('the scan leaves out what did no better than betting blindly', () => {
+  season([3, 3, 3, 3, 3, 3, 3, 3, 0, 0]);
+  const r = simulate.scan({ sport: 1, minPicks: 2, minSample: 3, minRate: 0.7, last: 5 });
+  assert.ok(r.rows.every((row) => row.lift > 0));
 });
 
 test('a request for something that cannot be simulated is refused', () => {

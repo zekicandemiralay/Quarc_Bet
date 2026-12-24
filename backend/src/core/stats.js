@@ -185,27 +185,31 @@ function teamQuarterMarkets(samples) {
   return list;
 }
 
+// Fewer league matches than this say nothing about what is usual there.
+const LEAGUE_MIN = 30;
+
 /**
- * The line a market would get before iddaa sets one: the middle of the recent values it is about.
- * Null if the market's line is not of that kind (or there is nothing to take it from).
+ * The usual line of a bet in a league: the middle value over its recent matches. Null if the bet's line is not of
+ * that kind, or too few matches are known. It must not come from the two teams' own recent games: a line in the
+ * middle of those can never have been passed by most of them, so no past bet would ever qualify.
  */
-function autoLine(key, quarterNo, samples) {
-  const all = [...samples.home, ...samples.away];
+function usualLine(key, quarterNo, league) {
   const quarterOfSample = (s, i) => (s.q?.length >= 4 ? (i === null ? s.q[quarterNo - 1][0] + s.q[quarterNo - 1][1] : s.q[quarterNo - 1][i]) : null);
   const total = (f, g) => (s) => (s[f] === null || s[g] === null ? null : s[f] + s[g]);
   const rules = {
-    '2_114': [all, total('h', 'a')],
-    '2_116': [all, total('h1', 'a1')],
-    '2_619': [samples.home, (s) => s.h],
-    '2_620': [samples.away, (s) => s.a],
-    '2_746': [samples.home, (s) => s.h1],
-    '2_747': [samples.away, (s) => s.a1],
-    '2_777': [all, (s) => quarterOfSample(s, null)],
-    x_tqh: [samples.home, (s) => quarterOfSample(s, 0)],
-    x_tqa: [samples.away, (s) => quarterOfSample(s, 1)],
+    '2_114': total('h', 'a'),
+    '2_116': total('h1', 'a1'),
+    '2_619': (s) => s.h,
+    '2_620': (s) => s.a,
+    '2_746': (s) => s.h1,
+    '2_747': (s) => s.a1,
+    '2_777': (s) => quarterOfSample(s, null),
+    x_tqh: (s) => quarterOfSample(s, 0),
+    x_tqa: (s) => quarterOfSample(s, 1),
   };
-  const rule = rules[key];
-  return rule ? halfLine(median(valuesOf(rule[0], rule[1]))) : null;
+  if (!rules[key]) return null;
+  const values = valuesOf(league, rules[key]);
+  return values.length >= LEAGUE_MIN ? halfLine(median(values)) : null;
 }
 
 /** `offered`: the markets of the iddaa event, if it has opened any. */
@@ -257,4 +261,4 @@ function highlightsFor(match, offered, { last = 10, minRate = 0.75, minSample = 
   return picks.sort((a, b) => Number(!!b.odd) - Number(!!a.odd) || b.rate - a.rate || (b.odd || 0) - (a.odd || 0));
 }
 
-module.exports = { sampleOf, rowFor, histories, samplesFor, tally, judge, marketsFor, matchStats, highlightsFor, autoLine };
+module.exports = { sampleOf, rowFor, histories, samplesFor, tally, judge, marketsFor, matchStats, highlightsFor, usualLine };

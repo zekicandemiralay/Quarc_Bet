@@ -110,23 +110,28 @@ function parseEvent(e, code) {
 
   const value = (c, name) => num(c.statistics?.find((s) => s.name === name)?.displayValue);
   const hasStats = played && home.statistics?.some((s) => s.name === 'wonCorners');
+  // For a match it does not track, ESPN still sends these numbers, all zero. No match is played without a corner, a
+  // shot, a foul or a spell of possession on either side: all zero means "not known", never "none".
+  const tracked = [home, away].some((c) => ['wonCorners', 'totalShots', 'foulsCommitted', 'possessionPct'].some((n) => value(c, n) > 0));
+  const counted = (c, name) => (tracked ? value(c, name) : null);
+  // The cards come from the list of incidents, which is there either way.
   const cards = (type, side) => timeline.filter((x) => x.type === type && x.side === side).length;
   const stats = hasStats
     ? {
-        ch: value(home, 'wonCorners'),
-        ca: value(away, 'wonCorners'),
+        ch: counted(home, 'wonCorners'),
+        ca: counted(away, 'wonCorners'),
         yh: cards('yellow', 'h'),
         ya: cards('yellow', 'a'),
         rh: cards('red', 'h'),
         ra: cards('red', 'a'),
-        shotsH: value(home, 'totalShots'),
-        shotsA: value(away, 'totalShots'),
-        sotH: value(home, 'shotsOnTarget'),
-        sotA: value(away, 'shotsOnTarget'),
-        possH: value(home, 'possessionPct'),
-        possA: value(away, 'possessionPct'),
-        foulsH: value(home, 'foulsCommitted'),
-        foulsA: value(away, 'foulsCommitted'),
+        shotsH: counted(home, 'totalShots'),
+        shotsA: counted(away, 'totalShots'),
+        sotH: counted(home, 'shotsOnTarget'),
+        sotA: counted(away, 'shotsOnTarget'),
+        possH: counted(home, 'possessionPct'),
+        possA: counted(away, 'possessionPct'),
+        foulsH: counted(home, 'foulsCommitted'),
+        foulsA: counted(away, 'foulsCommitted'),
       }
     : null;
 
