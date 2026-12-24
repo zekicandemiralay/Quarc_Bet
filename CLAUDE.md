@@ -25,6 +25,8 @@ See README.md for what the app does and how it is run. This file is what is easy
   (`sources/espn.js`). Missing numbers stay null, so they are left out.
 - iddaa's score feed fills a half-time score while the first half is still being played (it is the score so far):
   `core/live.js` takes it only once that half is over. Basketball half time arrives as "stopped", not as its own status.
+- Its basketball quarter list leaves out overtime, and at a break can lose the quarter just played for minutes
+  (`withOvertime` and `keepQuarters` in `sources/iddaa.js`). The score itself (`c`) stays right.
 - Outside sources: keep the honest User-Agent and the per-host gaps in `sources/http.js`. A source that refuses
   automated access is not used.
 - No default for `JWT_SECRET`.

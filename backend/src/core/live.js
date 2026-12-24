@@ -88,9 +88,11 @@ function compose(match) {
 function persist(match, live) {
   if (live.state !== 'live' && live.state !== 'finished' && live.state !== 'postponed' && live.state !== 'cancelled') return;
   if (match.status === 'finished' && live.state !== 'finished') return;
-  const q = live.home.q && live.away.q
+  let q = live.home.q && live.away.q
     ? Array.from({ length: Math.max(live.home.q.length, live.away.q.length) }, (_, n) => [live.home.q[n] ?? 0, live.away.q[n] ?? 0])
     : null;
+  // Never trade stored quarters for fewer: after a restart there is nothing seen to hold a lost one with.
+  if (q && match.periods && q.length < match.periods.length) q = null;
   const stats = { ...match.stats };
   for (const [key, value] of [['ch', live.home.corners], ['ca', live.away.corners], ['yh', live.home.yellow],
     ['ya', live.away.yellow], ['rh', live.home.red], ['ra', live.away.red]]) {
@@ -149,7 +151,7 @@ function takeSnapshot(sc) {
     if (!event) continue;
     const previous = raw.get(entry.id);
     if (previous && previous.t > entry.t) continue;
-    raw.set(entry.id, entry);
+    raw.set(entry.id, iddaa.keepQuarters(previous, entry));
     publish(event.matchId);
   }
 }
@@ -212,7 +214,7 @@ async function finalize() {
     try {
       const card = iddaa.cardToScore(await iddaa.matchCard(match.sport, match.iddaa_id));
       if (!card) continue;
-      raw.set(match.iddaa_id, card);
+      raw.set(match.iddaa_id, iddaa.keepQuarters(entry, card));
       publish(match.id);
     } catch (err) {
       console.warn(`[live] card ${match.iddaa_id}: ${err.message}`);

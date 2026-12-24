@@ -227,6 +227,21 @@ function mergeScore(previous, delta) {
   return out;
 }
 
+/**
+ * At a break iddaa's quarter list can lose the quarter just played for some minutes, while the score keeps its
+ * points (it would read as an earlier quarter, or as half time after the third). Quarters once seen are kept.
+ */
+function keepQuarters(previous, entry) {
+  if (!previous) return entry;
+  const out = { ...entry };
+  for (const side of ['ht', 'at']) {
+    const sent = entry[side]?.qs || [];
+    const lost = (previous[side]?.qs || []).filter((q) => !sent.some((s) => s.n === q.n));
+    if (lost.length) out[side] = { ...entry[side], qs: [...sent, ...lost].sort((a, b) => a.n - b.n) };
+  }
+  return out;
+}
+
 function liveSide(s) {
   if (!s) return null;
   const q = (s.qs || []).filter((p) => p.n >= 1).sort((a, b) => a.n - b.n).map((p) => p.s);
@@ -298,4 +313,5 @@ module.exports = {
   mergeScore,
   parseScore,
   withOvertime,
+  keepQuarters,
 };

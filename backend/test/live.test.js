@@ -76,3 +76,20 @@ test('quarters that simply fall short are not taken for overtime', () => {
   assert.equal(match.periods.length, 5);
   assert.deepEqual([match.htH, match.htA], [40, 40]);
 });
+
+test('a quarter iddaa drops at a break is kept', () => {
+  freshDb();
+  const id = store.upsertMatch({
+    sport: 2, start: now() - 4000, compCode: 'nba', compName: 'NBA', status: 'scheduled',
+    home: { name: 'Lakers' }, away: { name: 'Denver' }, iddaaId: 79,
+  });
+  getDb().prepare('INSERT INTO events (iddaa_id, sport, match_id, start, seen_at) VALUES (79, 2, ?, ?, ?)').run(id, now() - 4000, now());
+  live.prune();
+  const feed = (s, home, away, t, min) => live.takeSnapshot({ a: { sid: 2, id: 79, s, t, min, sec: 0, ht: home, at: away } });
+  feed(17, side([37, 21, 24], 58), side([41, 30, 36], 71), 1, 2);
+  // As iddaa sent it at the end of the third quarter: two quarters listed, the score still counting three.
+  feed(25, { ...side([37, 21], 58), c: 82 }, { ...side([41, 30], 71), c: 107 }, 2, 0);
+  assert.equal(live.get(id).period, 'Q3');
+  assert.deepEqual(live.get(id).home.q, [37, 21, 24]);
+  assert.deepEqual(store.matchById(id).periods, [[37, 41], [21, 30], [24, 36]]);
+});
