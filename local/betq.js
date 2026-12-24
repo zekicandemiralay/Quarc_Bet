@@ -33,7 +33,8 @@ function parse(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (!a.startsWith('--')) words.push(a);
-    else if (i + 1 < argv.length && !argv[i + 1].startsWith('--')) flags[a.slice(2)] = argv[(i += 1)];
+    // These two take no value, so a name may follow them.
+    else if (a !== '--all' && a !== '--json' && i + 1 < argv.length && !argv[i + 1].startsWith('--')) flags[a.slice(2)] = argv[(i += 1)];
     else flags[a.slice(2)] = true;
   }
   return { words, flags };
