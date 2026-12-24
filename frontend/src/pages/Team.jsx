@@ -4,13 +4,16 @@ import useData from '../lib/useData';
 import useLive, { withLive } from '../store/liveStore';
 import FormTable from '../components/FormTable';
 import MatchRow from '../components/MatchRow';
-import { ErrorBox, Loading, TeamLogo } from '../components/ui';
+import Numbers from '../components/Numbers';
+import usePrefs from '../store/prefsStore';
+import { Chips, ErrorBox, Loading, TeamLogo } from '../components/ui';
 
 export default function Team() {
   const { id } = useParams();
   const { t } = useTranslation();
   const live = useLive((s) => s.matches);
-  const { data, error, reload } = useData(`/api/teams/${id}`, { every: 120000 });
+  const { last, setLast } = usePrefs();
+  const { data, error, reload } = useData(`/api/teams/${id}?last=${last}`, { every: 120000 });
 
   if (error && !data) return <ErrorBox error={error} retry={reload} />;
   if (!data || String(data.team.id) !== String(id)) return <Loading />;
@@ -33,6 +36,15 @@ export default function Team() {
             <MatchRow key={m.id} match={withLive(m, live)} />
           ))}
         </section>
+      )}
+      {data.numbers.matches > 0 && (
+        <>
+          <span className="flex items-center gap-2">
+            <span className="label">{t('match.lastN')}</span>
+            <Chips label={t('match.lastN')} value={last} onChange={setLast} options={[5, 10, 15, 20].map((n) => ({ value: n, label: String(n) }))} />
+          </span>
+          <Numbers sport={data.team.sport} columns={[{ title: data.team.name, numbers: data.numbers }]} />
+        </>
       )}
       <FormTable title={data.team.name} team={data.team} rows={data.history} sport={data.team.sport} />
     </div>

@@ -1,4 +1,4 @@
-// Which teams are followed: the top of the big European tables, all of the Süper Lig, all of the basketball league.
+// Which teams are followed: everyone in the big European football leagues and the top basketball leagues.
 const config = require('../config');
 const { getDb, getMeta, setMeta } = require('../db');
 const store = require('../core/store');
@@ -44,14 +44,48 @@ async function refreshFootball() {
   return failed === 0;
 }
 
-/** iddaa gives the basketball table through any of the league's bulletin events. */
+/**
+ * Basketball teams are followed as they show up in a followed league's matches. Their own league is noted too: a
+ * team met first in the EuroLeague is moved to its domestic league once it is seen there.
+ */
+function followTeams(league, teamIds) {
+  const mark = getDb().prepare(
+    `UPDATE teams SET tracked = 1, league = CASE WHEN ? = 0 AND (league IS NULL OR league = 'euroleague') THEN ? ELSE COALESCE(league, ?) END
+     WHERE id = ?`,
+  );
+  for (const id of teamIds) mark.run(league.cup ? 1 : 0, league.code, league.code, id);
+}
+
+/** A basketball league's table: ranks for its teams, or, for an international cup, only the table to show. */
+function applyBasketballTable(league, entries) {
+  if (!entries.length) return 0;
+  const db = getDb();
+  const rows = db.transaction(() => entries.map((e, i) => {
+    const team = store.resolveTeam(league.sport, { name: e.name });
+    const rank = e.rank || i + 1;
+    followTeams(league, [team.id]);
+    if (!league.cup) db.prepare('UPDATE teams SET rank = ? WHERE id = ? AND league = ?').run(rank, team.id, league.code);
+    return { ...e, rank, teamId: team.id, logo: team.logo };
+  }))();
+  setMeta(`standings:${league.code}`, { at: Date.now(), rows });
+  return rows.length;
+}
+
+/** iddaa gives a basketball table through any of the league's bulletin events. */
 async function refreshBasketball() {
-  const last = getMeta('bsl:event');
-  if (!last) return false;
-  const rows = iddaa.parseBasketballStandings(await iddaa.basketballStandings(last));
-  return applyTable(config.BSL, rows) > 0;
+  let applied = 0;
+  for (const league of config.BASKETBALL_LEAGUES) {
+    const last = getMeta(`table:${league.code}:event`);
+    if (!last) continue;
+    try {
+      applied += applyBasketballTable(league, iddaa.parseBasketballStandings(await iddaa.basketballStandings(last)));
+    } catch (err) {
+      console.warn(`[follow] ${league.code}: ${err.message}`);
+    }
+  }
+  return applied > 0;
 }
 
 const trackedCount = (sport) => getDb().prepare('SELECT COUNT(*) n FROM teams WHERE sport = ? AND tracked = 1').get(sport).n;
 
-module.exports = { applyTable, refreshFootball, refreshBasketball, trackedCount };
+module.exports = { applyTable, applyBasketballTable, followTeams, refreshFootball, refreshBasketball, trackedCount };

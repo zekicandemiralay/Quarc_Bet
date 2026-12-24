@@ -65,7 +65,7 @@ router.get('/standings/:code', (req, res) => {
 });
 
 router.get('/teams/:id', (req, res) => {
-  const data = query.team(Number(req.params.id));
+  const data = query.team(Number(req.params.id), { last: clamp(req.query.last, 3, 30, 10) });
   if (!data) return res.status(404).json({ error: 'No such team' });
   return res.json(data);
 });
@@ -84,9 +84,9 @@ router.get('/status', (_req, res) => {
 // ---- simulations on past matches ----
 
 /** Answers with the value, or with the reason a request was refused. */
-const answer = (fn) => (req, res, next) => {
+const answer = (fn) => async (req, res, next) => {
   try {
-    res.json(fn(req));
+    res.json(await fn(req));
   } catch (err) {
     if (err.status === 400) res.status(400).json({ error: err.message });
     else next(err);
@@ -97,8 +97,8 @@ router.get('/simulate/options', answer((req) => {
   const data = simulate.options(req.query.sport);
   return { ...data, bets: data.bets.map((b) => ({ ...b, name: query.titled(b.key) })) };
 }));
-router.get('/simulate/scan', answer((req) => {
-  const data = simulate.scan(req.query);
+router.get('/simulate/scan', answer(async (req) => {
+  const data = await simulate.scanGently(req.query);
   return { ...data, rows: data.rows.map((r) => ({ ...r, name: query.named({ key: r.key, sov: r.sov ?? (r.quarter ? `${r.quarter}|…` : '…') }).name })) };
 }));
 router.get('/simulate', answer((req) => {

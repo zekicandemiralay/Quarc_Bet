@@ -4,6 +4,7 @@ const { getDb, getMeta } = require('../db');
 const store = require('./store');
 const stats = require('./stats');
 const live = require('./live');
+const { teamNumbers } = require('./numbers');
 const { MARKETS } = require('./markets');
 
 const HOUR = 3600;
@@ -18,7 +19,7 @@ const parse = (v, fallback = null) => {
 };
 
 /** Followed matches (at least one followed team) starting in a window. */
-function followedMatches(where, params, order = 'm.start', limit = 250) {
+function followedMatches(where, params, order = 'm.start', limit = 700) {
   return getDb()
     .prepare(
       `SELECT m.* FROM matches m JOIN teams h ON h.id = m.home_id JOIN teams a ON a.id = m.away_id
@@ -139,10 +140,17 @@ const TR_FALLBACK = {
 function standingsFor(code) {
   const table = getMeta(`standings:${code}`);
   if (!table) return null;
-  return { code, at: table.at, rows: table.rows.map((r) => ({ ...r })) };
+  // The name shown everywhere else (iddaa's spelling, with its accents), not the table source's.
+  return { code, at: table.at, rows: table.rows.map((r) => ({ ...r, name: store.teamById(r.teamId)?.name || r.name })) };
 }
 
-const competitions = () => [...config.LEAGUES, config.BSL].map((l) => ({ code: l.code, name: l.name, sport: l.sport }));
+const competitions = () => [...config.LEAGUES, ...config.BASKETBALL_LEAGUES].map((l) => ({ code: l.code, name: l.name, sport: l.sport }));
+
+/** Both teams' averages over the same matches the hit rates are counted from. */
+function numbersOf(match, options) {
+  const lists = stats.histories(match, options);
+  return { home: teamNumbers(match.sport, lists.home, match.home_id), away: teamNumbers(match.sport, lists.away, match.away_id) };
+}
 
 /** One match: header, live state, bet types with their hit rates, and the histories behind them. */
 function detail(id, { last = 10, venue = 'all' } = {}) {
@@ -155,6 +163,7 @@ function detail(id, { last = 10, venue = 'all' } = {}) {
     source: data.source,
     markets: data.markets.map(named),
     history: data.history,
+    numbers: numbersOf(match, { last, venue }),
     standings: match.comp_code ? standingsFor(match.comp_code) : null,
     oddsAt: event?.markets_at || event?.seen_at || null,
     historyAt: event?.history_at || null,
@@ -179,7 +188,7 @@ function highlights({ hours = 36, minRate = 0.75, last = 10, minOdd = 1.2, sport
   return { picks: picks.slice(0, 150), matches: matches.length, options: { hours, minRate, last, minOdd } };
 }
 
-function team(id) {
+function team(id, { last = 10 } = {}) {
   const found = store.teamById(id);
   if (!found) return null;
   const history = store.teamHistory(id, now() + 4 * HOUR, 30);
@@ -190,6 +199,7 @@ function team(id) {
   return {
     team: { ...teamView(found), sport: found.sport, league: found.league },
     history: history.map((m) => stats.rowFor(m, id, names)),
+    numbers: teamNumbers(found.sport, history.slice(0, last), id),
     coming: coming.map(summary),
   };
 }

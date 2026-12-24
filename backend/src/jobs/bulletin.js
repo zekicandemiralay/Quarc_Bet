@@ -5,8 +5,15 @@ const store = require('../core/store');
 const { similarity, isSideTeam } = require('../core/names');
 const { MARKETS } = require('../core/markets');
 const iddaa = require('../sources/iddaa');
+const follow = require('./follow');
 
-const LEAGUE_BY_CI = Object.fromEntries(config.LEAGUES.map((l) => [l.iddaaCi, l]));
+const LEAGUE_BY_CI = Object.fromEntries(
+  [...config.LEAGUES, ...config.BASKETBALL_LEAGUES].filter((l) => l.iddaaCi).map((l) => [l.iddaaCi, l]),
+);
+const leagueOf = (event) => {
+  const found = LEAGUE_BY_CI[event.competitionId];
+  return found?.sport === event.sport ? found : null;
+};
 const now = () => Math.floor(Date.now() / 1000);
 
 let competitionNames = {};
@@ -50,8 +57,8 @@ function fixtureLike(event) {
 function relevant(event) {
   if (isSideTeam(event.homeName) || isSideTeam(event.awayName)) return false;
   if (event.sport === config.BASKETBALL) {
-    if (event.competitionId === config.BSL.iddaaCi) return true;
-    // A league team in Europe.
+    if (leagueOf(event)) return true;
+    // A followed team in a cup or in Europe.
     return [event.homeName, event.awayName].some((n) => store.findTeam(event.sport, n)?.tracked);
   }
   if (/\bU ?\d{2}\b|Kadın|Women/i.test(competitionNames[event.competitionId] || '')) return false;
@@ -69,9 +76,7 @@ function relevant(event) {
 
 function saveEvent(event) {
   const db = getDb();
-  const league = event.sport === config.BASKETBALL
-    ? event.competitionId === config.BSL.iddaaCi ? config.BSL : null
-    : LEAGUE_BY_CI[event.competitionId];
+  const league = leagueOf(event);
   const matchId = store.upsertMatch({
     sport: event.sport,
     start: event.start,
@@ -98,7 +103,11 @@ function saveEvent(event) {
   ).run(event.id, event.sport, matchId, event.competitionId, event.start, event.brId, event.mbc,
     event.markets.length ? JSON.stringify(event.markets) : null, now());
   if (event.start > now()) keepOdds(event.id);
-  if (event.sport === config.BASKETBALL && event.competitionId === config.BSL.iddaaCi) setMeta('bsl:event', event.id);
+  if (event.sport === config.BASKETBALL && league) {
+    follow.followTeams(league, [saved.home_id, saved.away_id]);
+    // The league's table is asked for through one of its matches.
+    setMeta(`table:${league.code}:event`, event.id);
+  }
 }
 
 /** The last prices seen before kick-off stay with the match, for simulating past bets later. */
@@ -135,9 +144,8 @@ async function refreshBulletin() {
         console.warn(`[bulletin] sport ${sport} type ${type}: ${err.message}`);
       }
     }
-    // League matches first: they decide which basketball teams count in Europe.
-    const events = [...all.values()].sort((a, b) =>
-      Number(b.competitionId === config.BSL.iddaaCi) - Number(a.competitionId === config.BSL.iddaaCi));
+    // League matches first: they decide which teams count in cups and in Europe.
+    const events = [...all.values()].sort((a, b) => Number(!!leagueOf(b)) - Number(!!leagueOf(a)));
     for (const event of events) {
       try {
         if (!relevant(event)) continue;
@@ -193,20 +201,27 @@ async function refreshStaleMarkets(limit = 8) {
 
 const detailQueue = new Map(); // match id -> event id that lists it
 
+/** Which followed basketball league a past match belongs to, going by its name in iddaa's lists. */
+function pastLeague(match, eventLeague) {
+  if (match.sport !== config.BASKETBALL) return null;
+  return config.BASKETBALL_LEAGUES.find((l) => l.recent === match.compName && (!l.shared || l === eventLeague)) || null;
+}
+
 /** Both teams' last 20 and their meetings, with half-time and quarter scores. */
 async function loadHistory(event) {
   const ids = [];
+  const eventLeague = LEAGUE_BY_CI[event.comp_id] || null;
   for (const which of [0, 1, 2]) {
     const data = await iddaa.recentMatches(event.sport, event.iddaa_id, which);
     const parsed = (data.m || []).map((m) => iddaa.parseRecentMatch(event.sport, m)).filter(Boolean);
     getDb().transaction(() => {
       for (const m of parsed) {
-        // The league's own matches are marked as such, so they can be told apart from Europe.
-        const bsl = m.sport === config.BASKETBALL && m.compName === 'Süper Lig';
+        // A followed league's own matches are marked as such, so they can be told apart from cups and Europe.
+        const league = pastLeague(m, eventLeague);
         const id = store.upsertMatch({
           ...m,
-          compCode: bsl ? config.BSL.code : null,
-          compName: bsl ? config.BSL.name : m.compName,
+          compCode: league?.code || null,
+          compName: league?.name || m.compName,
           home: { name: m.homeName },
           away: { name: m.awayName },
         });
@@ -279,5 +294,6 @@ module.exports = {
   drainDetails,
   relevant,
   saveEvent,
+  pastLeague,
   detailQueue,
 };

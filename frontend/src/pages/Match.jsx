@@ -11,6 +11,7 @@ import LineExplorer from '../components/LineExplorer';
 import FormTable from '../components/FormTable';
 import Timeline from '../components/Timeline';
 import Standings from '../components/Standings';
+import Numbers from '../components/Numbers';
 import { Chips, Empty, ErrorBox, Loading, Tabs, TeamLogo } from '../components/ui';
 
 const GROUPS = ['result', 'goals', 'points', 'half', 'team', 'quarters', 'teamQuarters', 'corners', 'cards', 'other'];
@@ -112,10 +113,10 @@ export default function Match() {
 
   const match = withLive(data.match, liveState ? { [data.match.id]: liveState } : {});
   const running = match.status === 'live' || match.status === 'finished';
-  const tabs = ['stats', 'lines', 'form', ...(running ? ['live'] : []), ...(data.standings ? ['table'] : [])];
+  const tabs = ['stats', 'numbers', 'lines', 'form', ...(running ? ['live'] : []), ...(data.standings ? ['table'] : [])];
   const fallback = match.status === 'live' ? 'live' : 'stats';
   const tab = tabs.includes(search.get('tab')) ? search.get('tab') : fallback;
-  const history = tab === 'stats' || tab === 'lines' || tab === 'form';
+  const history = ['stats', 'numbers', 'lines', 'form'].includes(tab);
 
   return (
     <div className="space-y-3">
@@ -132,6 +133,12 @@ export default function Match() {
       )}
       <div className={stale ? 'opacity-50' : ''}>
         {tab === 'stats' && <Stats data={data} match={match} />}
+        {tab === 'numbers' && (
+          <Numbers
+            sport={match.sport}
+            columns={[{ title: match.home.name, numbers: data.numbers.home }, { title: match.away.name, numbers: data.numbers.away }]}
+          />
+        )}
         {tab === 'lines' && <LineExplorer match={match} history={data.history} />}
         {tab === 'form' && (
           <div className="space-y-3">

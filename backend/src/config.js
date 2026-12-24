@@ -3,22 +3,48 @@ const path = require('path');
 const FOOTBALL = 1;
 const BASKETBALL = 2;
 
-// Tracked football leagues. `top` = only the best N of the current table are followed (null = every team).
-// `espn` is ESPN's league code, `iddaaCi` iddaa's competition id.
+// Followed football leagues: every team of each one. `top` can limit a league to the best N of its table.
+// `espn` codes are ESPN's, `iddaaCi` iddaa's competition ids; a league iddaa has no id for right now (null) is still
+// followed, its bulletin matches being recognised by their teams.
+const league = (code, name, iddaaCi, extra = {}) => ({ code, sport: FOOTBALL, name, iddaaCi, top: null, tracked: true, ...extra });
+
 const LEAGUES = [
-  { code: 'tur.1', sport: FOOTBALL, name: 'Süper Lig', iddaaCi: 584, top: null, tracked: true },
-  { code: 'eng.1', sport: FOOTBALL, name: 'Premier League', iddaaCi: 43, top: 10, tracked: true },
-  { code: 'esp.1', sport: FOOTBALL, name: 'La Liga', iddaaCi: 129, top: 10, tracked: true },
-  { code: 'ita.1', sport: FOOTBALL, name: 'Serie A', iddaaCi: 143, top: 10, tracked: true },
-  { code: 'ger.1', sport: FOOTBALL, name: 'Bundesliga', iddaaCi: 45, top: 10, tracked: true },
-  { code: 'fra.1', sport: FOOTBALL, name: 'Ligue 1', iddaaCi: 381, top: 10, tracked: true },
+  league('tur.1', 'Süper Lig', 584),
+  league('eng.1', 'Premier League', 43),
+  league('esp.1', 'La Liga', 129),
+  league('ita.1', 'Serie A', 143),
+  league('ger.1', 'Bundesliga', 45),
+  league('fra.1', 'Ligue 1', 381),
+  league('ned.1', 'Eredivisie', 322),
+  league('por.1', 'Portekiz Premier Lig', 566),
+  league('bel.1', 'Belçika Pro Lig', null),
+  league('sco.1', 'İskoçya Premiership', null),
+  league('aut.1', 'Avusturya Bundesliga', null),
+  league('gre.1', 'Yunanistan Süper Lig', null),
   // Not followed for their own sake: they complete the form of followed teams and show their European nights.
-  { code: 'uefa.champions', sport: FOOTBALL, name: 'Şampiyonlar Ligi', iddaaCi: 46194, tracked: false },
-  { code: 'uefa.europa', sport: FOOTBALL, name: 'Avrupa Ligi', iddaaCi: 46195, tracked: false },
-  { code: 'uefa.europa.conf', sport: FOOTBALL, name: 'Konferans Ligi', iddaaCi: 23986, tracked: false },
+  league('uefa.champions', 'Şampiyonlar Ligi', 46194, { tracked: false }),
+  league('uefa.europa', 'Avrupa Ligi', 46195, { tracked: false }),
+  league('uefa.europa.conf', 'Konferans Ligi', 23986, { tracked: false }),
 ];
 
-const BSL = { code: 'bsl', sport: BASKETBALL, name: 'Basketbol Süper Ligi', iddaaCi: 2179 };
+// Followed basketball leagues. A team is followed once the bulletin shows it playing in one of them.
+// `recent` is the league's name in iddaa's lists of past matches; where another country uses the same name
+// (`shared`), it only counts for the history of one of this league's own matches.
+// `cup`: an international competition, whose table does not say which league a team belongs to.
+const hoops = (code, name, iddaaCi, recent, extra = {}) => ({ code, sport: BASKETBALL, name, iddaaCi, recent, ...extra });
+
+const BASKETBALL_LEAGUES = [
+  hoops('bsl', 'Basketbol Süper Ligi', 2179, 'Süper Lig'),
+  hoops('nba', 'NBA', 138, 'NBA'),
+  hoops('euroleague', 'EuroLeague', 251000, 'Euroleague', { cup: true }),
+  hoops('esp.acb', 'İspanya Liga ACB', 2176, 'Liga ACB'),
+  hoops('fra.proa', 'Fransa Pro A', 2023, 'Pro A', { shared: true }),
+  hoops('ger.bbl', 'Almanya BBL', 619, 'BBL'),
+  hoops('ita.lba', 'İtalya Serie A (Basketbol)', 2170, 'Serie A', { shared: true }),
+  hoops('gre.a1', 'Yunanistan A1', 2029, 'A1', { shared: true }),
+];
+
+const BSL = BASKETBALL_LEAGUES[0];
 
 function env(name, fallback) {
   const v = process.env[name];
@@ -29,6 +55,7 @@ module.exports = {
   FOOTBALL,
   BASKETBALL,
   LEAGUES,
+  BASKETBALL_LEAGUES,
   BSL,
   port: Number(env('PORT', 3013)),
   dbPath: env('DB_PATH', path.join(__dirname, '..', 'data', 'bet.db')),

@@ -39,7 +39,9 @@
     "none": "No matches in this list.",
     "noneLive": "Nothing is being played right now.",
     "next": "Next match day",
-    "stats": "Statistics"
+    "stats": "Statistics",
+    "competition": "Competition",
+    "allComps": "All competitions"
   },
   "state": {
     "live": "LIVE",
@@ -98,7 +100,8 @@
       "other": "Other"
     },
     "q": "Q{{n}}",
-    "ot": "OT"
+    "ot": "OT",
+    "numbers": "Team numbers"
   },
   "lines": {
     "intro": "Choose a number, a period and a line: see how many of the recent matches went over it and how many under.",
@@ -326,5 +329,50 @@
     "upToDate": "Up to date.",
     "available": "A new version is ready: {{v}}",
     "install": "Install"
+  },
+  "numbers": {
+    "what": "Per match",
+    "football": {
+      "win": "Won",
+      "draw": "Drawn",
+      "loss": "Lost",
+      "scored": "Goals scored",
+      "conceded": "Goals conceded",
+      "total": "Total goals",
+      "over15": "Over 1.5 goals",
+      "over25": "Over 2.5 goals",
+      "over35": "Over 3.5 goals",
+      "bothScore": "Both teams scored",
+      "cleanSheet": "Clean sheet",
+      "noGoal": "Failed to score",
+      "scored1": "1st half goals scored",
+      "conceded1": "1st half goals conceded",
+      "firstHalfGoal": "A goal in the 1st half",
+      "bothHalves": "Scored in both halves",
+      "corners": "Corners",
+      "cornersAgainst": "Corners conceded",
+      "cornersTotal": "Total corners",
+      "cards": "Cards",
+      "cardsTotal": "Total cards"
+    },
+    "basketball": {
+      "win": "Won",
+      "scored": "Points scored",
+      "conceded": "Points conceded",
+      "total": "Total points",
+      "margin": "Margin",
+      "scored1": "1st half points",
+      "conceded1": "1st half points conceded",
+      "firstHalfWin": "Led at half time",
+      "q1": "1st quarter points",
+      "q2": "2nd quarter points",
+      "q3": "3rd quarter points",
+      "q4": "4th quarter points",
+      "q1Against": "1st quarter conceded",
+      "q2Against": "2nd quarter conceded",
+      "q3Against": "3rd quarter conceded",
+      "q4Against": "4th quarter conceded",
+      "overtime": "Went to overtime"
+    }
   }
 }

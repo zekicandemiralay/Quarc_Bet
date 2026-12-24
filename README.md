@@ -12,15 +12,22 @@ It never takes a bet and never touches money. Coupons in the app are virtual.
   (quarter by quarter in basketball).
 - **Match page**: every supported iddaa bet with its odds and hit counts for the home team, the away team and
   their meetings (last 5/10/15/20, all matches or home/away only), an over/under explorer for any line, recent
-  matches, the table, and live events.
+  matches, the table, and live events. Team numbers: goals or points per match, over/under and both-teams-score
+  shares, clean sheets, half times, corners, cards, quarter by quarter.
 - **Picks**: the choices of the coming matches that came true most often.
 - **Simulation**: "what if I had played this on every past match?", judging each match only on what was known
   before it. It can try all bets at once.
 - **Coupons**: virtual coupons, settled by themselves when the matches end.
 - Turkish and English, light and dark.
 
-**Followed**: the top 10 of the Premier League, La Liga, Serie A, Bundesliga and Ligue 1, every Süper Lig team,
-and every Basketbol Süper Ligi team.
+**Followed**, every team of:
+
+- football: Süper Lig, Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Portugal, Belgium,
+  Scotland, Austria and Greece (with their Champions, Europa and Conference League matches);
+- basketball: Basketbol Süper Ligi, NBA, EuroLeague, Spain ACB, France Pro A, Germany BBL, Italy Serie A and
+  Greece A1. A basketball team appears once iddaa lists one of its league matches.
+
+`backend/src/config.js` is the list.
 
 ## Where the data comes from
 
@@ -69,6 +76,19 @@ If `quarcnet0` is not the server's name, change it in `frontend/nginx.conf`, `de
 | `bash check.sh` | health check |
 | `bash backup.sh` | copy the database and `.env` into `./backup_<time>/` |
 | `bash restore.sh <dir>` | put a backup back |
+
+## On one PC, without the server
+
+The same app for the person at a Windows PC, with Node.js 22 or newer:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File local\install.ps1
+```
+
+It installs under `%LOCALAPPDATA%\QuarcBet` and adds **Quarc Bet** to the Start menu and the desktop. There is no
+sign-in: it listens on `127.0.0.1` only. It fetches its own data while it runs. `%LOCALAPPDATA%\QuarcBet\betq.cmd help`
+asks it things from a terminal; `-ClaudeSkill` also tells Claude Code on this PC how to use that command,
+`-Autostart` starts it at sign-in to Windows, and `-Uninstall` removes it (the data stays).
 
 ## Install the apps
 

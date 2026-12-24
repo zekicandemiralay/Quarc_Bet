@@ -29,9 +29,10 @@ function addAlias(sport, name, teamId) {
 
 /** The known team a name most likely means, without creating or learning anything. */
 function findTeam(sport, name) {
-  if (isSideTeam(name)) return null;
   const exact = aliasOf(sport, name);
   if (exact) return exact;
+  // A youth or reserve side is only ever itself, however much its name looks like the club's.
+  if (isSideTeam(name)) return null;
   const scored = getDb()
     .prepare('SELECT a.norm, t.* FROM aliases a JOIN teams t ON t.id = a.team_id WHERE a.sport = ?')
     .all(sport)

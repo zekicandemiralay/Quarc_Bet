@@ -39,7 +39,9 @@
     "none": "Bu listede maç yok.",
     "noneLive": "Şu anda canlı maç yok.",
     "next": "Sıradaki maç günü",
-    "stats": "İstatistik"
+    "stats": "İstatistik",
+    "competition": "Lig",
+    "allComps": "Tüm ligler"
   },
   "state": {
     "live": "CANLI",
@@ -98,7 +100,8 @@
       "other": "Diğer"
     },
     "q": "{{n}}Ç",
-    "ot": "UZ"
+    "ot": "UZ",
+    "numbers": "Takım ortalamaları"
   },
   "lines": {
     "intro": "İstediğin sayıyı, devreyi ve çizgiyi seç: son maçların kaçında üstünde, kaçında altında kalmış.",
@@ -326,5 +329,50 @@
     "upToDate": "Güncel.",
     "available": "Yeni sürüm hazır: {{v}}",
     "install": "Yükle"
+  },
+  "numbers": {
+    "what": "Maç başına",
+    "football": {
+      "win": "Galibiyet",
+      "draw": "Beraberlik",
+      "loss": "Mağlubiyet",
+      "scored": "Atılan gol",
+      "conceded": "Yenen gol",
+      "total": "Toplam gol",
+      "over15": "1,5 üst",
+      "over25": "2,5 üst",
+      "over35": "3,5 üst",
+      "bothScore": "Karşılıklı gol",
+      "cleanSheet": "Gol yemedi",
+      "noGoal": "Gol atamadı",
+      "scored1": "İlk yarı atılan gol",
+      "conceded1": "İlk yarı yenen gol",
+      "firstHalfGoal": "İlk yarıda gol",
+      "bothHalves": "İki yarıda da gol attı",
+      "corners": "Korner",
+      "cornersAgainst": "Rakip korneri",
+      "cornersTotal": "Toplam korner",
+      "cards": "Kart",
+      "cardsTotal": "Toplam kart"
+    },
+    "basketball": {
+      "win": "Galibiyet",
+      "scored": "Atılan sayı",
+      "conceded": "Yenen sayı",
+      "total": "Toplam sayı",
+      "margin": "Sayı farkı",
+      "scored1": "İlk yarı atılan sayı",
+      "conceded1": "İlk yarı yenen sayı",
+      "firstHalfWin": "İlk yarıyı önde bitirdi",
+      "q1": "1. çeyrek sayısı",
+      "q2": "2. çeyrek sayısı",
+      "q3": "3. çeyrek sayısı",
+      "q4": "4. çeyrek sayısı",
+      "q1Against": "1. çeyrek yenen",
+      "q2Against": "2. çeyrek yenen",
+      "q3Against": "3. çeyrek yenen",
+      "q4Against": "4. çeyrek yenen",
+      "overtime": "Uzatmaya gitti"
+    }
   }
 }

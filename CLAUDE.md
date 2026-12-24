@@ -9,6 +9,8 @@ See README.md for what the app does and how it is run. This file is what is easy
 - `frontend/` Vite, React, Tailwind, zustand, i18next. Turkish is the default language.
 - `mobile/` Capacitor 6 Android shell (the web build is bundled, `VITE_API_URL` points at the server).
 - `desktop/` Tauri 2 Windows shell: a window showing the server's web app.
+- `local/` The app installed on one PC (install.ps1): the same backend without sign-in on 127.0.0.1, and `betq`,
+  its query command. A new API field or route that people would ask about should be shown by `betq` too.
 
 ## Rules
 
@@ -21,6 +23,7 @@ See README.md for what the app does and how it is run. This file is what is easy
 - Outside sources: keep the honest User-Agent and the per-host gaps in `sources/http.js`. A source that refuses
   automated access is not used.
 - No default for `JWT_SECRET`.
+- `local/server.js` has no sign-in: it must keep listening on 127.0.0.1 only and refusing other Host names and origins.
 
 ## Gotchas
 

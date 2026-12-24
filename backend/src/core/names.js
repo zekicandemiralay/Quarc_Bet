@@ -109,6 +109,6 @@ function similarity(a, b) {
 }
 
 /** Youth, women's and reserve sides share the club's name and must never be taken for the first team. */
-const isSideTeam = (name) => /\(k\)|\bu ?\d{2}\b|women|kad[ıi]n|\breserves?\b| ii$/i.test(String(name || ''));
+const isSideTeam = (name) => /\(k\)|\bu ?\d{2}\b|women|kad[ıi]n|\breserves?\b| (b|ii|iii)$|^jong /i.test(String(name || ''));
 
 module.exports = { plain, norm, similarity, isSideTeam };

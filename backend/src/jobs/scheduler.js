@@ -11,6 +11,8 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let feed = null;
+// Set once the first round of tables, fixtures and bulletin is in (or has been given up on).
+let primed = false;
 
 /** `every` ms after each successful run; `retry` ms after a failed one. */
 function loop(name, every, fn, { delay = 0, retry = Math.min(every, MINUTE) } = {}) {
@@ -61,6 +63,7 @@ async function start() {
   } catch (err) {
     console.warn(`[start] ${err.message}`);
   }
+  primed = true;
 
   loop('bulletin', MINUTE, bulletin.refreshBulletin, { delay: MINUTE });
   loop('markets', 20 * 1000, () => bulletin.refreshStaleMarkets(6), { delay: 5000 });
@@ -93,4 +96,4 @@ async function start() {
 
 const feedStatus = () => feed?.status || { connected: false };
 
-module.exports = { start, feedStatus };
+module.exports = { start, feedStatus, isPrimed: () => primed };

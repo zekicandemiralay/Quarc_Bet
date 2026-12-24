@@ -9,7 +9,15 @@ import { Chips, Empty, ErrorBox, Loading, Tabs } from '../components/ui';
 
 const SCOPES = ['live', 'day', 'upcoming', 'results'];
 
-/** Day by day, and within a day competition by competition, in the order the matches come. */
+// The Turkish leagues lead, then the big ones; everything else follows in the order it is played.
+const FIRST = ['tur.1', 'bsl', 'eng.1', 'esp.1', 'ita.1', 'ger.1', 'fra.1', 'uefa.champions', 'euroleague', 'uefa.europa', 'uefa.europa.conf',
+  'ned.1', 'por.1', 'bel.1', 'nba'];
+const placeOf = (m) => {
+  const at = FIRST.indexOf(m.compCode);
+  return at < 0 ? FIRST.length : at;
+};
+
+/** Day by day, and within a day competition by competition. */
 function grouped(matches) {
   const days = new Map();
   for (const m of matches) {
@@ -20,7 +28,7 @@ function grouped(matches) {
     if (!comps.has(comp)) comps.set(comp, []);
     comps.get(comp).push(m);
   }
-  return [...days.values()].map((d) => ({ start: d.start, comps: [...d.comps] }));
+  return [...days.values()].map((d) => ({ start: d.start, comps: [...d.comps].sort((a, b) => placeOf(a[1][0]) - placeOf(b[1][0])) }));
 }
 
 function Days({ matches }) {
@@ -45,6 +53,11 @@ export default function Matches() {
   const { t } = useTranslation();
   const [scope, setScope] = useState(() => sessionStorage.getItem('bet_scope') || 'day');
   const { sport, setSport } = usePrefs();
+  const [comp, setComp] = useState(() => sessionStorage.getItem('bet_comp') || '');
+  const chooseComp = (value) => {
+    sessionStorage.setItem('bet_comp', value);
+    setComp(value);
+  };
   const live = useLive((s) => s.matches);
   const { data, error, stale, reload } = useData(`/api/matches?scope=${scope}`, { every: 45000 });
 
@@ -55,7 +68,14 @@ export default function Matches() {
   const bySport = (list) => (sport ? list.filter((m) => m.sport === sport) : list).map((m) => withLive(m, live));
   let matches = data ? bySport(data.matches) : [];
   if (scope === 'live') matches = matches.filter((m) => m.status === 'live');
-  const next = data && scope === 'day' ? bySport(data.next) : [];
+  let next = data && scope === 'day' ? bySport(data.next) : [];
+  // One competition at a time, out of those on the screen.
+  const comps = [...new Map([...matches, ...next].sort((a, b) => placeOf(a) - placeOf(b)).map((m) => [m.comp || '—', m])).keys()];
+  const chosen = comps.includes(comp) ? comp : '';
+  if (chosen) {
+    matches = matches.filter((m) => (m.comp || '—') === chosen);
+    next = next.filter((m) => (m.comp || '—') === chosen);
+  }
   const liveCount = data?.liveCount || 0;
 
   return (
@@ -75,6 +95,9 @@ export default function Matches() {
         onChange={choose}
         options={SCOPES.map((s) => ({ value: s, label: s === 'live' && liveCount ? `${t('matches.live')} (${liveCount})` : t(`matches.${s}`) }))}
       />
+      {comps.length > 1 && (
+        <Chips label={t('matches.competition')} value={chosen} onChange={chooseComp} options={[{ value: '', label: t('matches.allComps') }, ...comps.map((c) => ({ value: c, label: c }))]} />
+      )}
       {error && !data && <ErrorBox error={error} retry={reload} />}
       {!data && !error && <Loading />}
       {data && (

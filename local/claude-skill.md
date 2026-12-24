@@ -1,0 +1,33 @@
+---
+name: quarc-bet
+description: Football and basketball statistics, live scores, iddaa odds and bet picks from the Quarc Bet app installed on this PC. Use when the user asks about a match, a team, a league table, how often something happened (goals, corners, cards, quarter points), which bets the statistics favour, or how a bet would have done in the past.
+---
+
+# Quarc Bet on this PC
+
+Ask it with its command (it starts the app by itself when needed; a cold start takes up to a minute or two):
+
+```
+node "{{BETQ}}" help
+node "{{BETQ}}" matches day              # also: live, upcoming, results; --sport basketball; --league "premier"
+node "{{BETQ}}" match "Galatasaray - Fenerbahçe"   # or a team name (its next match) or the #id; --all, --last 20, --venue split
+node "{{BETQ}}" team "Arsenal" --last 15
+node "{{BETQ}}" picks --hours 48 --rate 0.8
+node "{{BETQ}}" table "süper lig"
+node "{{BETQ}}" bets                      # bet types and keys for simulate / scan
+node "{{BETQ}}" simulate 2_101 Üst --line 2.5 --league tur.1
+node "{{BETQ}}" scan --sport basketball
+node "{{BETQ}}" sql "select ..."          # anything the commands above do not answer
+```
+
+For `sql`: `teams(id, sport 1|2, name, league, rank, tracked)`, `matches(id, sport, start unix, comp_code, comp_name,
+home_id, away_id, status 'finished'|'scheduled'|'live', home_score, away_score, ht_home, ht_away, periods JSON of
+[home,away] per quarter, stats JSON {ch,ca corners; ch1,ca1 first half; yh,ya yellows; rh,ra reds}, timeline JSON,
+odds, market_odds)`, `events(iddaa_id, match_id, markets)`. It is read-only.
+
+When answering from it:
+- Say how many matches a number rests on, and where the data is thin.
+- These are counts of what happened, not predictions, and a bet picked out of many tries looks better than it is.
+  Say so when the answer is about what to bet on.
+- iddaa writes outcomes as `1`, `0` (draw), `2`, `Alt` (under), `Üst` (over), `Var` (yes), `Yok` (no).
+- Only the followed leagues are there (`node "{{BETQ}}" leagues`). Do not fill gaps from memory: say it is not covered.

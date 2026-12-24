@@ -59,7 +59,7 @@ const CATALOG = {
   ],
 };
 
-const competitionsOf = (sport) => (sport === config.BASKETBALL ? [config.BSL] : config.LEAGUES);
+const competitionsOf = (sport) => (sport === config.BASKETBALL ? config.BASKETBALL_LEAGUES : config.LEAGUES);
 
 // ---- the past, parsed once and kept for a few minutes ----
 
@@ -104,8 +104,9 @@ const forget = () => {
   results.clear();
 };
 
-/** Oldest first; `visit` sees each wanted match with only what was known before it. */
-function walk(matches, { last, venue }, wanted, visit) {
+/** Oldest first; `visit` sees each wanted match with only what was known before it. Pauses now and then (yield). */
+function* walkSteps(matches, { last, venue }, wanted, visit) {
+  let visited = 0;
   const past = new Map(); // team id -> its matches so far, oldest first
   // `atHome`: the team takes the home seat of the coming match (its samples carry it as `h`), else the away seat.
   const recent = (teamId, atHome) => {
@@ -119,13 +120,35 @@ function walk(matches, { last, venue }, wanted, visit) {
     return out;
   };
   for (const match of matches) {
-    if (wanted(match)) visit(match, { home: recent(match.homeId, true), away: recent(match.awayId, false) });
+    if (wanted(match)) {
+      visit(match, { home: recent(match.homeId, true), away: recent(match.awayId, false) });
+      visited += 1;
+      if (visited % 100 === 0) yield;
+    }
     for (const id of [match.homeId, match.awayId]) {
       if (!past.has(id)) past.set(id, []);
       past.get(id).push(match);
     }
   }
 }
+
+/** Runs steps to the end in one go, or letting everything else (live scores above all) run in between. */
+function finish(steps) {
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+async function finishGently(steps) {
+  let step = steps.next();
+  while (!step.done) {
+    await new Promise((resolve) => setImmediate(resolve));
+    step = steps.next();
+  }
+  return step.value;
+}
+
+const walk = (...args) => finish(walkSteps(...args));
 
 // ---- one bet on one match ----
 
@@ -393,7 +416,7 @@ function simulate(input) {
 }
 
 /** Every bet of the catalogue at once: which ones did the statistics really help with? */
-function scan(input) {
+function* scanSteps(input) {
   const settings = settingsOf(input);
   const minPicks = Math.round(clamp(input.minPicks, 1, 500, 20));
   const cacheKey = JSON.stringify([settings, minPicks]);
@@ -407,7 +430,7 @@ function scan(input) {
   const inScope = matches.filter(wanted);
   const middle = inScope[Math.floor(inScope.length / 2)]?.start ?? 0;
 
-  walk(matches, settings, wanted, (match, samples) => {
+  yield* walkSteps(matches, settings, wanted, (match, samples) => {
     for (const row of bets) {
       const judged = judgeOne(row.bet, match, samples, settings);
       if (!judged) continue;
@@ -434,6 +457,10 @@ function scan(input) {
   results.set(cacheKey, { at: Date.now(), value });
   return value;
 }
+
+// It takes seconds on a full database: the server uses the gentle one.
+const scan = (input) => finish(scanSteps(input));
+const scanGently = async (input) => finishGently(scanSteps(input));
 
 /** What can be asked, and how much past there is to ask about. */
 function options(sportInput) {
@@ -466,4 +493,4 @@ function options(sportInput) {
   };
 }
 
-module.exports = { simulate, scan, options, walk, judgeOne, betOf, allBets, wilson, pricesAt, forget, CATALOG };
+module.exports = { simulate, scan, scanGently, options, walk, judgeOne, betOf, allBets, wilson, pricesAt, forget, CATALOG };
