@@ -92,6 +92,7 @@ async function start() {
   loop('names', 24 * HOUR, bulletin.refreshNames, { delay: 24 * HOUR, retry: 30 * MINUTE });
   // Foreign bookmakers' prices: today's for the matches to come, and the closing ones of old matches (a slow trickle
   // until there is nothing left to ask).
+  foreign.askAgain();
   loop('odds', MINUTE, () => foreign.refreshComing(20), { delay: 30 * 1000, retry: 10 * MINUTE });
   loop('old-odds', 15 * 1000, () => foreign.fillClosing(60), { delay: MINUTE, retry: 10 * MINUTE });
   loop('coupons', 2 * MINUTE, async () => coupons.settle(), { delay: MINUTE });

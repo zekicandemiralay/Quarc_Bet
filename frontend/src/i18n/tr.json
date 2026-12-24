@@ -248,7 +248,9 @@
     "remove": "Çıkar",
     "clear": "Temizle",
     "mbc": "iddaa bu seçim için en az {{n}} maçlık kupon istiyor.",
-    "paper": "Gerçek para yok: kupon sadece kaydedilir ve maçlar bitince sonuçlandırılır."
+    "paper": "Gerçek para yok: kupon sadece kaydedilir ve maçlar bitince sonuçlandırılır.",
+    "replaced": "{{match}}: kupondaki seçim bununla değiştirildi. Bir maçtan kupona tek seçim girer.",
+    "swaps": "Bu maç kuponda: bunu seçersen öncekinin yerine geçer."
   },
   "coupons": {
     "title": "Kuponlarım",

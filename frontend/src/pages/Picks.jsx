@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import useData from '../lib/useData';
 import usePrefs from '../store/prefsStore';
+import useSlip, { sameBet } from '../store/slipStore';
 import { query } from '../lib/api';
 import { dayName, marketName, odd, outcomeName, percent, time } from '../lib/format';
 import { OddButton } from '../components/MarketCard';
@@ -32,6 +33,8 @@ function Cell({ label, children, note }) {
 function Pick({ pick: p }) {
   const { t } = useTranslation();
   const w = p.worth;
+  const onSlip = useSlip((s) => s.legs.find((l) => l.matchId === p.match.id));
+  const swaps = p.odd && onSlip && !sameBet(onSlip, { matchId: p.match.id, key: p.key, sov: p.sov, outcome: p.outcome });
   const verdict = !p.odd ? 'noOdd' : w?.verdict || 'unknown';
   // The team-quarter numbers are our own, not something iddaa lists.
   const bet = p.key.startsWith('x_') ? marketName(p.name) : t('picks.as', { market: marketName(p.name), outcome: outcomeName(p.outcome) });
@@ -65,6 +68,7 @@ function Pick({ pick: p }) {
         <span className={`mr-2 inline-block px-1.5 font-cond font-bold uppercase ${TONE[verdict]}`}>{t(`picks.verdict.${verdict}`)}</span>
         {t(`picks.why.${verdict}`, { n: Math.abs(w?.per100 ?? 0), need: percent(w?.needed) })}
       </p>
+      {swaps && <p className="mt-1 text-xs text-muted">{t('slip.swaps')}</p>}
       {p.doubt && <p className="mt-1 text-xs text-bad">{t('picks.doubt', { rate: percent(p.rate), chance: percent(w.chance) })}</p>}
     </li>
   );

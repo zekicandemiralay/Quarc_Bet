@@ -288,22 +288,35 @@ function evaluate(key, sov, outcomeName, sample) {
   return value === undefined ? null : value;
 }
 
+const PAIRS = { '1 ve 0': ['1', '0'], '1 ve 2': ['1', '2'], '0 ve 2': ['0', '2'] };
+// A double chance is worked out from the result prices of the same stretch of play.
+const DOUBLES = { '2_92': '1_1', '2_77': '2_88' };
+
 /**
- * A foreign bookmaker's price (`matches.market_odds`) for the very same bet, or null. It has the result and one total
- * line: basketball's winner is its `1_2`, and a three-way `1_1` needs a price on the draw. Double chance (`2_92`) is
- * what a stake split over its two results would pay.
+ * A foreign bookmaker's prices (`matches.market_odds`) for a whole bet type, as `{ outcome: price }`, or null: the
+ * result, one total line, and the others under `more` (`sources/espn.js`).
+ */
+function quoted(prices, key, sov) {
+  if (!prices) return null;
+  if (key === '1_1') return prices.draw ? { 1: prices.home, 0: prices.draw, 2: prices.away } : null;
+  if (key === '1_2') return { 1: prices.home, 2: prices.away };
+  if ((key === '2_101' || key === '2_114') && prices.line === Number(sov)) return { ust: prices.over, alt: prices.under };
+  return prices.more?.[key] ?? prices.more?.[`${key}|${Number(sov)}`] ?? null;
+}
+
+/**
+ * The foreign price for the very same bet, or null: basketball's winner is its `1_2`, and a three-way `1_1` needs a
+ * price on the draw. A double chance is what a stake split over its two results would pay.
  */
 function foreignPrice(prices, key, sov, outcomeName) {
-  if (!prices) return null;
+  const quote = quoted(prices, DOUBLES[key] || key, sov);
+  if (!quote) return null;
   const word = wordOf(outcomeName);
-  let odd = null;
-  if (key === '1_1' && prices.draw) odd = { 1: prices.home, 0: prices.draw, 2: prices.away }[word];
-  else if (key === '1_2') odd = { 1: prices.home, 2: prices.away }[word];
-  else if (key === '2_92' && prices.home && prices.draw && prices.away) {
-    const pair = { '1 ve 0': [prices.home, prices.draw], '1 ve 2': [prices.home, prices.away], '0 ve 2': [prices.draw, prices.away] }[word];
-    if (pair) odd = Math.round(100 / (1 / pair[0] + 1 / pair[1])) / 100;
+  let odd = quote[word];
+  if (DOUBLES[key]) {
+    const [x, y] = (PAIRS[word] || []).map((side) => quote[side]);
+    odd = x > 1 && y > 1 ? Math.round(100 / (1 / x + 1 / y)) / 100 : null;
   }
-  else if ((key === '2_101' || key === '2_114') && prices.line === Number(sov)) odd = { ust: prices.over, alt: prices.under }[word];
   return odd > 1 ? odd : null;
 }
 
@@ -318,20 +331,15 @@ function fair(odds) {
 
 /** The chance a foreign bookmaker's prices give the very same bet, or null. */
 function foreignChance(prices, key, sov, outcomeName) {
-  if (!prices) return null;
+  const quote = quoted(prices, DOUBLES[key] || key, sov);
+  if (!quote) return null;
+  const sides = Object.keys(quote);
+  const chances = fair(Object.values(quote));
+  if (!chances) return null;
   const word = wordOf(outcomeName);
-  let by = null;
-  if (key === '1_1' || key === '2_92') {
-    const p = fair([prices.home, prices.draw, prices.away]);
-    if (p) by = key === '1_1' ? { 1: p[0], 0: p[1], 2: p[2] } : { '1 ve 0': p[0] + p[1], '1 ve 2': p[0] + p[2], '0 ve 2': p[1] + p[2] };
-  } else if (key === '1_2') {
-    const p = fair([prices.home, prices.away]);
-    if (p) by = { 1: p[0], 2: p[1] };
-  } else if ((key === '2_101' || key === '2_114') && prices.line === Number(sov)) {
-    const p = fair([prices.over, prices.under]);
-    if (p) by = { ust: p[0], alt: p[1] };
-  }
-  return by?.[word] ?? null;
+  const wanted = DOUBLES[key] ? PAIRS[word] : [word];
+  if (!wanted?.every((side) => sides.includes(side))) return null;
+  return wanted.reduce((sum, side) => sum + chances[sides.indexOf(side)], 0);
 }
 
 /** The chance iddaa's own prices for the whole bet type give an outcome. Null unless every outcome has a price. */

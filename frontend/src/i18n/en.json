@@ -248,7 +248,9 @@
     "remove": "Remove",
     "clear": "Clear",
     "mbc": "iddaa requires at least {{n}} matches on a coupon with this bet.",
-    "paper": "No real money: the coupon is only recorded, and settled when the matches end."
+    "paper": "No real money: the coupon is only recorded, and settled when the matches end.",
+    "replaced": "{{match}}: the choice on your slip was swapped for this one. A slip takes one bet per match.",
+    "swaps": "This match is on your slip: choosing this replaces that bet."
   },
   "coupons": {
     "title": "My coupons",

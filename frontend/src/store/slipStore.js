@@ -21,13 +21,16 @@ export const sameBet = (a, b) => a.matchId === b.matchId && a.key === b.key && S
 const useSlip = create((set) => ({
   legs: load(),
   open: false,
+  /** Set when a choice took the place of another from the same match: the slip says so. */
+  swapped: null,
   setOpen: (open) => set({ open }),
   /** `leg`: matchId, start, home, away, key, sov, outcome, name, odd, mbc */
   toggle: (leg) =>
     set((s) => {
       const others = s.legs.filter((l) => l.matchId !== leg.matchId);
       const chosen = s.legs.find((l) => sameBet(l, leg));
-      return save(chosen ? others : [...others, leg].slice(-20));
+      const swapped = !chosen && others.length < s.legs.length ? { match: `${leg.home} – ${leg.away}`, at: Date.now() } : null;
+      return { ...save(chosen ? others : [...others, leg].slice(-20)), swapped };
     }),
   remove: (matchId) => set((s) => save(s.legs.filter((l) => l.matchId !== matchId))),
   clear: () => set(save([])),

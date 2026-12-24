@@ -34,7 +34,13 @@ async function eventOf(row, days) {
 async function ask(rows, coming) {
   // A bookmaker that has stopped listing a match does not wipe the price already seen.
   const save = getDb().prepare('UPDATE matches SET market_odds = COALESCE(?, market_odds), market_odds_at = ? WHERE id = ?');
-  const keep = (row, found) => save.run(found ? JSON.stringify(found) : null, Math.floor(Date.now() / 1000), row.id);
+  const seen = getDb().prepare('SELECT market_odds FROM matches WHERE id = ?');
+  const keep = (row, found) => {
+    // The other bet types have no closing price: the last ones seen before the start stay.
+    const more = found && !found.more ? JSON.parse(seen.get(row.id)?.market_odds || 'null')?.more : null;
+    const prices = found && more ? { ...found, more } : found;
+    save.run(prices ? JSON.stringify(prices) : null, Math.floor(Date.now() / 1000), row.id);
+  };
   const days = new Map();
   let ok = true;
   for (const row of rows) {
@@ -64,6 +70,13 @@ async function fillClosing(limit = 20, now = Date.now()) {
   return ask(rows, false);
 }
 
+/** After an update that reads more: matches priced without the other bet types are asked about again, once. */
+function askAgain(now = Date.now()) {
+  getDb()
+    .prepare(`UPDATE matches SET market_odds_at = NULL WHERE status = 'scheduled' AND start > ? AND market_odds NOT LIKE '%"more"%'`)
+    .run(Math.floor(now / 1000));
+}
+
 /** Today's prices of the followed matches to come: every few hours, and often in the last three before the start. */
 async function refreshComing(limit = 20, now = Date.now()) {
   const t = Math.floor(now / 1000);
@@ -77,4 +90,4 @@ async function refreshComing(limit = 20, now = Date.now()) {
   return ask(rows, true);
 }
 
-module.exports = { fillClosing, refreshComing, sameTeam, usDay };
+module.exports = { fillClosing, refreshComing, askAgain, sameTeam, usDay };

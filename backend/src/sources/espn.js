@@ -171,6 +171,107 @@ function parseGame(e) {
   return { espnId: String(e.id), start: Math.floor(Date.parse(e.date) / 1000), home: name('home'), away: name('away') };
 }
 
+// ---- DraftKings' other bet types (`propBets`) ----
+//
+// ESPN's type id -> our bet key (a team's: home's, then away's). The entries do not say which side of a bet they
+// price: each pair comes "over" (or "yes") first. `overUnders` checks that against the lines before using any.
+// Basketball's over/unders come one line at a time, so nothing can check them: they are not read.
+const OVER_UNDER = { 72: '2_60', 253: ['2_603', '2_604'], 255: ['2_722', '2_723'], 257: '2_48', 260: ['2_822', '2_823'], 302: '2_49' };
+const THREE_WAY = { 73: '2_88', 286: '2_36' };
+const YES_NO = { 152: '2_89', 261: '2_720', 262: '2_821' };
+
+const teamOf = (ref) => /teams\/(\d+)/.exec(ref?.$ref || '')?.[1] || null;
+/** Prices that can be the sides of one bet: each above 1, with a bookmaker's usual margin between them. */
+const oneBet = (odds) => {
+  const sum = odds.reduce((total, o) => total + 1 / o, 0);
+  return odds.every((o) => o > 1) && sum >= 1 && sum <= 1.35;
+};
+const priceOf = (item) => num(item.current?.over?.decimal ?? item.odds?.decimal?.value);
+const lineOfProp = (item) => num(item.current?.target?.value);
+
+/**
+ * Over / under pairs by line. Where a side has several lines the over must pay more and the under less as the line
+ * rises. A side that breaks this is left out, and then so is every side with only one line.
+ */
+function overUnders(items, homeId) {
+  const sides = new Map();
+  for (const item of items) {
+    const keys = OVER_UNDER[item.type?.id];
+    if (!keys) continue;
+    const team = teamOf(item.team);
+    if (Array.isArray(keys) !== Boolean(team)) continue;
+    const key = team ? keys[team === homeId ? 0 : 1] : keys;
+    const line = lineOfProp(item);
+    if (line === null || Math.abs(line % 1) !== 0.5) continue;
+    if (!sides.has(key)) sides.set(key, new Map());
+    const lines = sides.get(key);
+    lines.set(line, [...(lines.get(line) || []), priceOf(item)]);
+  }
+  const read = [...sides].map(([key, lines]) => {
+    const pairs = [...lines].filter(([, p]) => p.length === 2 && oneBet(p)).sort((a, b) => a[0] - b[0]);
+    const rising = pairs.every(([, p], i) => !i || (p[0] >= pairs[i - 1][1][0] && p[1] <= pairs[i - 1][1][1]));
+    return { key, pairs, rising };
+  });
+  const proven = read.some((s) => s.rising && s.pairs.length > 1);
+  const broken = read.some((s) => !s.rising);
+  const out = {};
+  for (const { key, pairs, rising } of read) {
+    if (!rising || !proven || (broken && pairs.length < 2)) continue;
+    for (const [line, [over, under]] of pairs) out[`${key}|${line}`] = { ust: over, alt: under };
+  }
+  return out;
+}
+
+/** The other bet types as `{ "key|line": { outcome: price } }`, or `{ key: … }` for those without a line. */
+function parseProps(items, homeId) {
+  const out = overUnders(items, homeId);
+  const of = (id) => items.filter((item) => item.type?.id === String(id));
+  for (const [id, key] of Object.entries(THREE_WAY)) {
+    const list = of(id);
+    const home = list.find((i) => teamOf(i.team) === homeId);
+    const away = list.find((i) => teamOf(i.team) && teamOf(i.team) !== homeId);
+    const draw = list.find((i) => !i.team);
+    if (list.length !== 3 || !home || !away || !draw) continue;
+    const prices = [priceOf(home), priceOf(draw), priceOf(away)];
+    if (oneBet(prices)) out[key] = { 1: prices[0], 0: prices[1], 2: prices[2] };
+  }
+  for (const [id, key] of Object.entries(YES_NO)) {
+    const prices = of(id).map(priceOf);
+    if (prices.length === 2 && oneBet(prices)) out[key] = { var: prices[0], yok: prices[1] };
+  }
+  // Basketball. Overtime is the long shot, whichever comes first; a first-half handicap names its team.
+  const overtime = of(153).map(priceOf);
+  if (overtime.length === 2 && oneBet(overtime)) out['2_104'] = { evet: Math.max(...overtime), hayir: Math.min(...overtime) };
+  const spread = of(74);
+  const home = spread.find((i) => teamOf(i.team) === homeId);
+  const away = spread.find((i) => teamOf(i.team) && teamOf(i.team) !== homeId);
+  if (spread.length === 2 && home && away && lineOfProp(home) !== null && lineOfProp(home) === -lineOfProp(away) && oneBet([priceOf(home), priceOf(away)])) {
+    out[`2_115|${lineOfProp(home)}`] = { 1: priceOf(home), 2: priceOf(away) };
+  }
+  return out;
+}
+
+/** NBA's full-game handicap, from the main prices: "-2.5" is added to the home side, as iddaa writes its own. */
+function spreadOf(item, when) {
+  const home = item.homeTeamOdds?.[when];
+  const away = item.awayTeamOdds?.[when];
+  const line = num(home?.pointSpread?.american);
+  const prices = [num(home?.spread?.decimal), num(away?.spread?.decimal)];
+  if (line === null || num(away?.pointSpread?.american) !== -line || !oneBet(prices)) return {};
+  return { [`2_113|${line}`]: { 1: prices[0], 2: prices[1] } };
+}
+
+/** Every page of a match's other bet types; big football matches have two. */
+async function propItems(ref) {
+  const url = `${ref.replace(/^http:/, 'https:')}&limit=1000`;
+  const first = await getJson(url, { priority: 'low' });
+  const items = [...(first.items || [])];
+  for (let page = 2; page <= Math.min(first.pageCount || 1, 3); page += 1) {
+    items.push(...((await getJson(`${url}&page=${page}`, { priority: 'low' })).items || []));
+  }
+  return items;
+}
+
 /**
  * A foreign bookmaker's prices for one match (decimal), or null: the current ones for a match still to come, the
  * closing ones once it has been played. ESPN keeps those, which iddaa does not. Never iddaa's odds.
@@ -178,7 +279,19 @@ function parseGame(e) {
  */
 async function odds(code, eventId, { coming = false } = {}) {
   const league = code === 'nba' ? config.espn.nbaOdds : `${config.espn.odds}/${code}`;
-  return parseOdds(await getJson(`${league}/events/${eventId}/competitions/${eventId}/odds`, { priority: 'low' }), { coming });
+  const body = await getJson(`${league}/events/${eventId}/competitions/${eventId}/odds`, { priority: 'low' });
+  const found = parseOdds(body, { coming });
+  if (!found) return null;
+  const item = body.items.find((i) => i.provider?.name === found.provider);
+  const spread = code === 'nba' && item ? spreadOf(item, coming ? 'current' : 'close') : {};
+  const props = coming ? body.items.find((i) => i.propBets?.$ref) : null;
+  // `more` is left out when the other bet types were not read, so that what was seen before is kept.
+  if (!props) return Object.keys(spread).length ? { ...found, more: spread } : found;
+  try {
+    return { ...found, more: { ...spread, ...parseProps(await propItems(props.propBets.$ref), teamOf(props.homeTeamOdds?.team)) } };
+  } catch {
+    return found;
+  }
 }
 
 function parseOdds(body, { coming = false } = {}) {
@@ -202,4 +315,4 @@ function parseOdds(body, { coming = false } = {}) {
   return null;
 }
 
-module.exports = { scoreboard, standings, nbaDay, odds, parseEvent, parseGame, parseStandings, parseOdds };
+module.exports = { scoreboard, standings, nbaDay, odds, parseEvent, parseGame, parseStandings, parseOdds, parseProps };

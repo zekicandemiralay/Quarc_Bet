@@ -9,7 +9,7 @@ import { marketName, odd, outcomeName, time, shortDate } from '../lib/format';
 export default function Slip() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { legs, open, setOpen, remove, clear, prune } = useSlip();
+  const { legs, open, swapped, setOpen, remove, clear, prune } = useSlip();
   const [stake, setStake] = useState(() => Number(localStorage.getItem('bet_stake')) || 100);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -18,6 +18,12 @@ export default function Slip() {
     const timer = setInterval(prune, 60000);
     return () => clearInterval(timer);
   }, [prune]);
+
+  useEffect(() => {
+    if (!swapped) return undefined;
+    const timer = setTimeout(() => useSlip.setState({ swapped: null }), 6000);
+    return () => clearTimeout(timer);
+  }, [swapped]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -52,6 +58,12 @@ export default function Slip() {
 
   if (!open) {
     return (
+      <>
+      {swapped && (
+        <p role="status" className="fixed inset-x-0 bottom-[6.25rem] z-30 bg-ink px-4 py-2 text-sm text-card sm:bottom-16 sm:left-auto sm:right-4 sm:w-72">
+          {t('slip.replaced', { match: swapped.match })}
+        </p>
+      )}
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -62,6 +74,7 @@ export default function Slip() {
         <span className="num ml-auto text-lg">{total.toFixed(2)}</span>
         <span aria-hidden="true">▲</span>
       </button>
+      </>
     );
   }
 

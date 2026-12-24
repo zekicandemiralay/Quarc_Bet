@@ -30,10 +30,13 @@ See README.md for what the app does and how it is run. This file is what is easy
 - Outside sources: keep the honest User-Agent and the per-host gaps in `sources/http.js`. A source that refuses
   automated access is not used.
 - `matches.odds` is iddaa's last price before kick-off, `matches.market_odds` a foreign bookmaker's
-  (`jobs/foreign.js`: the current one while the match is to come, the closing one afterwards). Wherever iddaa's
+  (`jobs/foreign.js`: the current one while the match is to come, the closing one afterwards; `more` in it holds
+  DraftKings' other bet types, which keep the last price before the start). Wherever iddaa's
   price is shown, show the foreign one beside it, and only for the very same bet (`foreignPrice`; double chance is
   worked out from the three result prices).
 - iddaa lists 1.00 for a side it is not taking bets on: that is no price.
+- ESPN's `propBets` do not say over or under, yes or no. They come over (yes) first, and `parseProps` uses
+  over/under pairs only where the lines prove it. Basketball's have one line each, so they are not read.
 - Whether a bet is worth taking is judged from prices only (`worth` in `core/markets.js`: the foreign bookmaker's
   chance, else iddaa's own without its margin), never from hit rates. The screens say the bet in words
   (`core/words.js`): a new bet type needs its sentence there.

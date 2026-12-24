@@ -49,8 +49,9 @@ Limits worth knowing:
 - Basketball history comes from what iddaa lists for upcoming games, so it is thin at first and grows as rounds
   are played.
 - Beside iddaa's odds the app shows a foreign bookmaker's (from ESPN), and keeps the last price of both before
-  kick-off on every match. The foreign one covers the result, double chance (worked out from the result) and one total, for football and
-  the NBA only.
+  kick-off on every match. For football it covers the result, double chance (worked out from the result), one total
+  and, where DraftKings lists them, team goals, corners, first-half bets and both teams to score. For the NBA: the
+  winner, one total, the handicap, the first-half handicap and overtime. Other leagues and cups often have none.
 - The simulation counts money at those foreign closing odds, and at iddaa's for matches played since the app has
   been running. Other bets are counted at the price you type in.
 - A pick that often came true in the past is not likely to make money. The simulation is there to show that

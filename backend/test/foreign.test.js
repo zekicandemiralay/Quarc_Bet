@@ -60,6 +60,17 @@ test('once a match is played its closing price is asked for, once, and replaces 
   assert.equal(stored(id).home, 1.05);
 });
 
+test('the other bet types last seen before the start stay when the closing price comes', async (t) => {
+  freshDb();
+  const start = now() - DAY;
+  const id = game('Boston', 'Portland', start, { status: 'finished', hs: 107, as: 104 });
+  const more = { '2_104': { evet: 11, hayir: 1.04 } };
+  getDb().prepare('UPDATE matches SET market_odds = ?, market_odds_at = ? WHERE id = ?').run(JSON.stringify({ ...priced, more }), start - 3600, id);
+  fakeEspn(t, [{ espnId: '7', start, home: 'Boston Celtics', away: 'Portland Trail Blazers' }]);
+  await foreign.fillClosing();
+  assert.deepEqual(stored(id), { ...priced, more });
+});
+
 test('the NBA day list is picked by the US date of the tip-off', () => {
   assert.equal(foreign.usDay(Date.parse('2026-12-26T01:00:00Z') / 1000), '20261225');
   assert.equal(foreign.sameTeam('New York Knicks', 'New York'), true);
