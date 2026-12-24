@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { price, time } from '../lib/format';
+import { odd, price, time } from '../lib/format';
 import { TeamLogo } from './ui';
 
 /** A basketball clock; 0:00 means it is not being sent (a time-out, a break), so nothing is shown. */
@@ -60,6 +60,7 @@ export default function MatchRow({ match }) {
   const live = match.status === 'live';
   const played = match.status !== 'scheduled' && match.score;
   const quarters = match.sport === 2 && played ? quartersOf(match) : [];
+  const abroad = { 1: match.foreign?.home, 0: match.foreign?.draw, 2: match.foreign?.away };
   // Once a match is over the winner is printed dark and the loser pale.
   const tone = (own, other) => (done && own < other ? 'text-muted' : '');
   return (
@@ -99,6 +100,7 @@ export default function MatchRow({ match }) {
           <span key={o.name} className="num flex w-11 shrink-0 flex-col items-center justify-center border-l border-line font-cond leading-none">
             <span className="mb-1 text-2xs text-muted">{o.name}</span>
             <span className="text-sm font-bold">{price(o.odd)}</span>
+            <span className="mt-1 text-2xs text-muted">{odd(abroad[o.name])}</span>
           </span>
         ))}
       <span className={match.status === 'scheduled' ? 'w-0' : 'w-3'} />

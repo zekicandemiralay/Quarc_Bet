@@ -307,4 +307,60 @@ function foreignPrice(prices, key, sov, outcomeName) {
   return odd > 1 ? odd : null;
 }
 
-module.exports = { MARKETS: M, evaluate, foreignPrice };
+// ---- is the price worth it? Judged from prices alone: past counts know nothing of how strong the opponent was. ----
+
+/** Prices -> chances with the bookmaker's cut taken out, or null if one of them is missing. */
+function fair(odds) {
+  if (!odds.every((o) => o > 1)) return null;
+  const sum = odds.reduce((total, o) => total + 1 / o, 0);
+  return odds.map((o) => 1 / o / sum);
+}
+
+/** The chance a foreign bookmaker's prices give the very same bet, or null. */
+function foreignChance(prices, key, sov, outcomeName) {
+  if (!prices) return null;
+  const word = wordOf(outcomeName);
+  let by = null;
+  if (key === '1_1' || key === '2_92') {
+    const p = fair([prices.home, prices.draw, prices.away]);
+    if (p) by = key === '1_1' ? { 1: p[0], 0: p[1], 2: p[2] } : { '1 ve 0': p[0] + p[1], '1 ve 2': p[0] + p[2], '0 ve 2': p[1] + p[2] };
+  } else if (key === '1_2') {
+    const p = fair([prices.home, prices.away]);
+    if (p) by = { 1: p[0], 2: p[1] };
+  } else if ((key === '2_101' || key === '2_114') && prices.line === Number(sov)) {
+    const p = fair([prices.over, prices.under]);
+    if (p) by = { ust: p[0], alt: p[1] };
+  }
+  return by?.[word] ?? null;
+}
+
+/** The chance iddaa's own prices for the whole bet type give an outcome. Null unless every outcome has a price. */
+function ownChance(key, outcomes, outcomeName) {
+  // Of a double chance two of the three come true at once.
+  const together = key === '2_92' || key === '2_77' ? 2 : 1;
+  const mine = outcomes.find((o) => o.name === outcomeName);
+  if (!mine || !outcomes.every((o) => o.odd > 1)) return null;
+  const sum = outcomes.reduce((total, o) => total + 1 / o.odd, 0);
+  // Prices that do not add up to a whole have an outcome missing from the list.
+  return sum < together ? null : together / sum / mine.odd;
+}
+
+/**
+ * Whether iddaa's price pays for the chance: the foreign bookmaker's if there is one, else what iddaa's own prices
+ * say (which can never come out ahead, since they carry iddaa's cut). `per100`: expected gain or loss on 100 staked.
+ */
+function worth(odd, foreign, own) {
+  if (!(odd > 1)) return null;
+  const chance = foreign ?? own ?? null;
+  if (chance === null) return { verdict: 'unknown', chance: null, from: null, needed: 1 / odd, per100: null };
+  const per100 = Math.round((chance * odd - 1) * 100);
+  return {
+    verdict: per100 >= 2 ? 'good' : per100 > -5 ? 'even' : 'bad',
+    chance,
+    from: foreign === null || foreign === undefined ? 'iddaa' : 'foreign',
+    needed: 1 / odd,
+    per100,
+  };
+}
+
+module.exports = { MARKETS: M, evaluate, foreignPrice, foreignChance, ownChance, worth };

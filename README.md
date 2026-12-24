@@ -14,7 +14,8 @@ It never takes a bet and never touches money. Coupons in the app are virtual.
   their meetings (last 5/10/15/20, all matches or home/away only), an over/under explorer for any line, recent
   matches, the table, and live events. Team numbers: goals or points per match, over/under and both-teams-score
   shares, clean sheets, half times, corners, cards, quarter by quarter.
-- **Picks**: the choices of the coming matches that came true most often.
+- **Picks**: the choices of the coming matches that came true most often. Each is said in plain words, with iddaa's odd, a foreign
+  bookmaker's where it has that bet, and whether the prices make it worth taking (never the past record).
 - **Simulation**: "what if I had played this on every past match?", judging each match only on what was known
   before it. It can try all bets at once, and lists only what did better than betting blindly. A basketball line
   left empty is what was usual in the league before each match; iddaa prices every match's own line, so money counted

@@ -3,7 +3,8 @@ const { getDb } = require('../db');
 const store = require('./store');
 const query = require('./query');
 const { sampleOf } = require('./stats');
-const { MARKETS, evaluate } = require('./markets');
+const { MARKETS, evaluate, foreignPrice } = require('./markets');
+const { describe } = require('./words');
 
 const HOUR = 3600;
 const MAX_LEGS = 20;
@@ -99,14 +100,17 @@ function list(userId) {
   const view = coupons.map((c) => {
     const legs = legsOf.all(c.id).map((l) => {
       const match = store.matchById(l.match_id);
+      const view = match ? query.summary(match) : null;
       return {
+        say: view ? describe(l.market_key, l.sov, l.outcome, view.home.name, view.away.name) : null,
+        foreign: foreignPrice(view?.foreign, l.market_key, l.sov, l.outcome),
         key: l.market_key,
         sov: l.sov,
         outcome: l.outcome,
         odd: l.odd,
         status: l.status,
         name: query.named({ key: l.market_key, sov: l.sov }).name,
-        match: match ? query.summary(match) : null,
+        match: view,
       };
     });
     const totalOdd = round(legs.reduce((product, l) => product * l.odd, 1));

@@ -137,7 +137,7 @@ function Stats({ data, match }) {
       </div>
       <p className="text-xs text-muted">
         {t('match.rowsHelp')}
-        {match.foreign ? ` ${t('match.foreignHelp')}` : ''}
+        {` ${match.foreign ? `${t('match.foreignHelp')} ${t('match.worthHelp')}` : t('match.noForeign')}`}
       </p>
     </div>
   );

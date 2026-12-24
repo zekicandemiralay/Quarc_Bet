@@ -34,8 +34,10 @@ When answering from it:
   Say so when the answer is about what to bet on.
 - A simulation marked `league line` had no line given: it used what was usual in the league. Real bookmakers price
   each match, so never present its money figures as profit that could have been made.
-- `picks` shows past hit rates, not chances: in a test on past matches (December 2026) they averaged 85% and those
-  bets came true 76%.
+- `picks` lists outcomes that came true often in recent games. That rate is not a chance: in a test on past matches
+  (December 2026) it averaged 85% and those bets came true 76%. Whether a bet is worth taking is the verdict after
+  the odds (`GOOD PRICE`, `break even`, `not worth it`, `unclear`), judged from the prices alone. Say the bet in
+  plain words, give both prices and the verdict, and never call a bet good on its recent games.
 - For "the strongest bets of the coming days": if `%LOCALAPPDATA%\QuarcBet\analysis\run.js` exists, run it with node.
   It writes a ranked list that allows for the opponents each team played.
 - iddaa writes outcomes as `1`, `0` (draw), `2`, `Alt` (under), `Üst` (over), `Var` (yes), `Yok` (no).

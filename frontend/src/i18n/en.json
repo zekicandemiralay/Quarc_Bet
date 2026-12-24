@@ -41,7 +41,8 @@
     "next": "Next match day",
     "stats": "Statistics",
     "competition": "Competition",
-    "allComps": "All competitions"
+    "allComps": "All competitions",
+    "oddsKey": "Odds: the large one is iddaa's, the one under it a foreign bookmaker's (– : none)."
   },
   "state": {
     "live": "LIVE",
@@ -106,7 +107,10 @@
     "foreignOdd": "A foreign bookmaker's price",
     "foreignHelp": "“intl” is a foreign bookmaker’s price for the same bet, for comparison.",
     "foreignNow": "Foreign bookmaker ({{provider}})",
-    "foreignClosing": "Foreign closing odds ({{provider}})"
+    "foreignClosing": "Foreign closing odds ({{provider}})",
+    "goodPrice": "good price",
+    "worthHelp": "“good price”: by the foreign bookmaker's odds, iddaa pays more for this outcome than it should.",
+    "noForeign": "No foreign odds for this match."
   },
   "lines": {
     "intro": "Choose a number, a period and a line: see how many of the recent matches went over it and how many under.",
@@ -195,7 +199,7 @@
   },
   "picks": {
     "title": "Picks",
-    "intro": "Picks on the coming matches that came true often in both teams' recent games.",
+    "intro": "Outcomes that came true in most of both teams' recent matches. Whether one is worth taking is decided by the prices, not by those matches.",
     "hours": "Window",
     "hoursValue": "{{n}} hours",
     "minRate": "Minimum hit rate",
@@ -203,8 +207,34 @@
     "minOdd": "Lowest odd",
     "none": "Nothing meets these criteria.",
     "checked": "{{count}} matches looked at.",
-    "noOdd": "not priced yet",
-    "caveat": "Having come true often does not mean it will the next time."
+    "caveat": "A bet with a good price can still lose.",
+    "as": "On iddaa: {{market}} → {{outcome}}",
+    "iddaa": "iddaa odd",
+    "foreign": "Foreign odd",
+    "noForeign": "none for this bet",
+    "chance": "Chance",
+    "record": "Recent games",
+    "from": {
+      "foreign": "by foreign odds",
+      "iddaa": "by iddaa's odds"
+    },
+    "verdict": {
+      "good": "Good price",
+      "even": "Break even",
+      "bad": "Not worth it",
+      "unknown": "Unclear",
+      "noOdd": "No odds"
+    },
+    "why": {
+      "good": "In the long run it gains about {{n}} per 100 staked.",
+      "even": "In the long run it neither wins nor loses.",
+      "bad": "In the long run it loses about {{n}} per 100 staked. Breaking even would need {{need}}.",
+      "unknown": "Not enough prices to weigh this one. Breaking even needs {{need}}.",
+      "noOdd": "iddaa has not opened this bet yet."
+    },
+    "doubt": "Careful: recent games say {{rate}}, the odds say {{chance}}. Those games were not against this opponent; trust the odds.",
+    "goodCount": "{{count}} picks have a good price; they are on top.",
+    "noneGood": "No pick here has a price worth taking right now."
   },
   "slip": {
     "title": "Virtual coupon",

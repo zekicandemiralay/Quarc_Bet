@@ -1,6 +1,6 @@
 // Past matches -> samples -> "in how many of them would this outcome have won".
 const config = require('../config');
-const { MARKETS, evaluate } = require('./markets');
+const { MARKETS, evaluate, ownChance } = require('./markets');
 const store = require('./store');
 
 /** A match row seen from one side; `flip` puts its away team in the `h` seat. */
@@ -254,7 +254,7 @@ function highlightsFor(match, offered, { last = 10, minRate = 0.75, minSample = 
       if (priced && !o.odd && !judged.key.startsWith('x_')) continue;
       if (o.home.n < minSample || o.away.n < minSample) continue;
       if (o.home.hit / o.home.n < minRate || o.away.hit / o.away.n < minRate) continue;
-      picks.push({ key: judged.key, sov: judged.sov, group: judged.group, side: judged.side, ...o });
+      picks.push({ key: judged.key, sov: judged.sov, group: judged.group, side: judged.side, own: ownChance(judged.key, judged.outcomes, o.name), ...o });
     }
   }
   // What can be bet on first: the screen keeps only a handful per match.

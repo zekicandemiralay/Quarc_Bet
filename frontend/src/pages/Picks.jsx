@@ -5,7 +5,6 @@ import useData from '../lib/useData';
 import usePrefs from '../store/prefsStore';
 import { query } from '../lib/api';
 import { dayName, marketName, odd, outcomeName, percent, time } from '../lib/format';
-import Rate from '../components/Rate';
 import { OddButton } from '../components/MarketCard';
 import { Choice, Empty, ErrorBox, Loading, Select } from '../components/ui';
 
@@ -16,6 +15,60 @@ const saved = () => {
     return {};
   }
 };
+
+const TONE = { good: 'bg-good text-white', even: 'bg-accent text-black', bad: 'bg-bad text-white', unknown: 'bg-line text-ink', noOdd: 'bg-line text-ink' };
+
+function Cell({ label, children, note }) {
+  return (
+    <div className="min-w-0 px-1 py-1">
+      <dt className="truncate text-2xs text-muted">{label}</dt>
+      <dd className="num flex h-8 items-center justify-center font-cond text-lg font-bold">{children}</dd>
+      <dd className="num text-2xs leading-tight text-muted">{note}&nbsp;</dd>
+    </div>
+  );
+}
+
+/** One pick: what has to happen, both prices, and whether iddaa's is worth taking. */
+function Pick({ pick: p }) {
+  const { t } = useTranslation();
+  const w = p.worth;
+  const verdict = !p.odd ? 'noOdd' : w?.verdict || 'unknown';
+  // The team-quarter numbers are our own, not something iddaa lists.
+  const bet = p.key.startsWith('x_') ? marketName(p.name) : t('picks.as', { market: marketName(p.name), outcome: outcomeName(p.outcome) });
+  return (
+    <li className="px-3 py-2.5">
+      <Link to={`/match/${p.match.id}`} className="flex items-baseline gap-2 text-xs text-muted">
+        <span className="min-w-0 flex-1 truncate font-semibold">
+          {p.match.home.name} – {p.match.away.name}
+        </span>
+        <span className="num shrink-0">
+          {dayName(p.match.start)} {time(p.match.start)}
+        </span>
+      </Link>
+      <p className="mt-1 font-cond text-xl font-bold leading-tight">{marketName(p.say) || `${marketName(p.name)}: ${outcomeName(p.outcome)}`}</p>
+      <p className="text-xs text-muted">{bet}</p>
+      <dl className="mt-1.5 grid grid-cols-4 divide-x divide-line border border-line text-center">
+        <Cell label={t('picks.iddaa')}>
+          {p.odd ? <OddButton match={p.match} market={{ key: p.key, sov: p.sov, name: p.name }} outcome={{ name: p.outcome, odd: p.odd, say: p.say, foreign: p.foreignOdd }} /> : '–'}
+        </Cell>
+        <Cell label={t('picks.foreign')} note={p.foreignOdd ? '' : t('picks.noForeign')}>
+          {odd(p.foreignOdd)}
+        </Cell>
+        <Cell label={t('picks.chance')} note={w?.from ? t(`picks.from.${w.from}`) : ''}>
+          {w?.chance != null ? percent(w.chance) : '–'}
+        </Cell>
+        <Cell label={t('picks.record')} note={`${p.home.hit}/${p.home.n} · ${p.away.hit}/${p.away.n}`}>
+          {percent(p.rate)}
+        </Cell>
+      </dl>
+      <p className="mt-1.5 text-sm">
+        <span className={`mr-2 inline-block px-1.5 font-cond font-bold uppercase ${TONE[verdict]}`}>{t(`picks.verdict.${verdict}`)}</span>
+        {t(`picks.why.${verdict}`, { n: Math.abs(w?.per100 ?? 0), need: percent(w?.needed) })}
+      </p>
+      {p.doubt && <p className="mt-1 text-xs text-bad">{t('picks.doubt', { rate: percent(p.rate), chance: percent(w.chance) })}</p>}
+    </li>
+  );
+}
 
 export default function Picks() {
   const { t } = useTranslation();
@@ -28,6 +81,8 @@ export default function Picks() {
       return next;
     });
   const { data, error, stale, reload } = useData(`/api/highlights${query({ ...filters, sport: sport || '' })}`, { every: 180000 });
+  const priced = data?.picks.filter((p) => p.odd) || [];
+  const good = priced.filter((p) => p.worth?.verdict === 'good').length;
 
   return (
     <div className="mx-auto max-w-2xl space-y-3">
@@ -51,51 +106,19 @@ export default function Picks() {
         <Select label={t('picks.last')} value={filters.last} onChange={set('last')} options={[6, 8, 10, 15, 20].map((n) => ({ value: n, label: String(n) }))} />
         <Select label={t('picks.minOdd')} value={filters.minOdd} onChange={set('minOdd')} options={[1.01, 1.2, 1.4, 1.6, 2].map((v) => ({ value: v, label: v.toFixed(2) }))} />
       </div>
-      <p className="border-l-4 border-accent pl-2 text-xs text-muted">
+      {priced.length > 0 && (
+        <p className={`border-l-4 pl-2 text-sm font-semibold ${good ? 'border-good' : 'border-bad'}`}>{good ? t('picks.goodCount', { count: good }) : t('picks.noneGood')}</p>
+      )}
+      <p className="text-xs text-muted">
         {t('picks.caveat')} {data && t('picks.checked', { count: data.matches })}
       </p>
       {error && !data && <ErrorBox error={error} retry={reload} />}
       {!data && !error && <Loading />}
       {data && data.picks.length === 0 && <Empty>{t('picks.none')}</Empty>}
       {data && data.picks.length > 0 && (
-        <ul className={`sheet divide-y divide-line border-t-2 !border-t-ink ${stale ? 'opacity-50' : ''}`}>
+        <ul className={`sheet divide-y-4 divide-page border-t-2 !border-t-ink ${stale ? 'opacity-50' : ''}`}>
           {data.picks.map((p) => (
-            <li key={`${p.match.id}:${p.key}@${p.sov}:${p.outcome}`} className="px-3 py-2">
-              <Link to={`/match/${p.match.id}`} className="flex items-baseline gap-2 font-cond">
-                <span className="min-w-0 flex-1 truncate text-base font-bold">
-                  {p.match.home.name} – {p.match.away.name}
-                </span>
-                <span className="num shrink-0 text-xs text-muted">
-                  {dayName(p.match.start)} {time(p.match.start)}
-                </span>
-              </Link>
-              <div className="mt-1 grid grid-cols-[minmax(0,1fr)_4rem_3.5rem] items-center gap-2">
-                <p className="min-w-0 text-sm">
-                  <b>{outcomeName(p.outcome)}</b> <span className="text-muted">{marketName(p.name)}</span>
-                  <span className="num block font-cond text-xs text-muted">
-                    {t('match.home')} <b className="text-ink">{p.home.hit}/{p.home.n}</b> · {t('match.away')} <b className="text-ink">{p.away.hit}/{p.away.n}</b>
-                    {p.h2h.n > 0 && (
-                      <>
-                        {' '}· H2H <b className="text-ink">{p.h2h.hit}/{p.h2h.n}</b>
-                      </>
-                    )}
-                  </span>
-                </p>
-                <span className="min-w-0 text-center">
-                  {p.odd ? (
-                    <OddButton match={p.match} market={{ key: p.key, sov: p.sov, name: p.name }} outcome={{ name: p.outcome, odd: p.odd }} />
-                  ) : (
-                    <span className="block text-2xs text-muted">{t('picks.noOdd')}</span>
-                  )}
-                  {p.foreignOdd && (
-                    <span className="num block font-cond text-2xs text-muted" title={t('match.foreignOdd')}>
-                      {t('match.foreignShort')} {odd(p.foreignOdd)}
-                    </span>
-                  )}
-                </span>
-                <Rate plain rate={p.rate} title={t('match.combined')} />
-              </div>
-            </li>
+            <Pick key={`${p.match.id}:${p.key}@${p.sov}:${p.outcome}`} pick={p} />
           ))}
         </ul>
       )}

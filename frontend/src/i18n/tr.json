@@ -41,7 +41,8 @@
     "next": "Sıradaki maç günü",
     "stats": "İstatistik",
     "competition": "Lig",
-    "allComps": "Tüm ligler"
+    "allComps": "Tüm ligler",
+    "oddsKey": "Oranlar: büyük olan iddaa, altındaki yabancı büro (– : yok)."
   },
   "state": {
     "live": "CANLI",
@@ -106,7 +107,10 @@
     "foreignOdd": "Yabancı büronun oranı",
     "foreignHelp": "“dış”, aynı bahsin yabancı bir bürodaki oranıdır; karşılaştırmak için.",
     "foreignNow": "Yabancı büro ({{provider}})",
-    "foreignClosing": "Yabancı büro kapanış oranı ({{provider}})"
+    "foreignClosing": "Yabancı büro kapanış oranı ({{provider}})",
+    "goodPrice": "iyi oran",
+    "worthHelp": "“iyi oran”: yabancı büroya göre iddaa bu seçime hak ettiğinden fazla ödüyor.",
+    "noForeign": "Bu maç için yabancı oran yok."
   },
   "lines": {
     "intro": "İstediğin sayıyı, devreyi ve çizgiyi seç: son maçların kaçında üstünde, kaçında altında kalmış.",
@@ -195,7 +199,7 @@
   },
   "picks": {
     "title": "Öne çıkanlar",
-    "intro": "Yaklaşan maçlarda, iki takımın da son maçlarında sık tutan seçimler.",
+    "intro": "Yaklaşan maçlarda, iki takımın da son maçlarında sık tutmuş seçimler. Oynamaya değip değmediğine son maçlar değil, oranlar karar verir.",
     "hours": "Süre",
     "hoursValue": "{{n}} saat",
     "minRate": "En az isabet",
@@ -203,8 +207,34 @@
     "minOdd": "En düşük oran",
     "none": "Bu ölçütlere uyan seçim yok.",
     "checked": "{{count}} maç tarandı.",
-    "noOdd": "oran henüz yok",
-    "caveat": "Geçmişte sık tutmuş olması bir sonraki maçta tutacağını göstermez."
+    "caveat": "Oranı iyi olan bir bahis de kaybedebilir.",
+    "as": "iddaa'da: {{market}} → {{outcome}}",
+    "iddaa": "iddaa oranı",
+    "foreign": "Yabancı oran",
+    "noForeign": "bu bahiste yok",
+    "chance": "Tutma ihtimali",
+    "record": "Son maçlarda",
+    "from": {
+      "foreign": "yabancıya göre",
+      "iddaa": "iddaa'ya göre"
+    },
+    "verdict": {
+      "good": "Oran iyi",
+      "even": "Başa baş",
+      "bad": "Değmez",
+      "unknown": "Belirsiz",
+      "noOdd": "Oran yok"
+    },
+    "why": {
+      "good": "Uzun vadede her 100 TL'de yaklaşık {{n}} TL kazandırır.",
+      "even": "Uzun vadede ne kazandırır ne kaybettirir.",
+      "bad": "Uzun vadede her 100 TL'de yaklaşık {{n}} TL kaybettirir. Başa baş için {{need}} gerekirdi.",
+      "unknown": "Bu oranı tartacak kadar fiyat yok. Başa baş için {{need}} gerekir.",
+      "noOdd": "iddaa bu bahsi henüz açmadı."
+    },
+    "doubt": "Dikkat: son maçlar {{rate}} diyor, oranlar {{chance}}. O maçlar bu rakibe karşı oynanmadı; orana güven.",
+    "goodCount": "{{count}} seçimde oran iyi görünüyor; en üstte.",
+    "noneGood": "Bu listede şu an oranı oynamaya değen bir seçim yok."
   },
   "slip": {
     "title": "Sanal kupon",

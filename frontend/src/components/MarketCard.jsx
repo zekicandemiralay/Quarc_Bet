@@ -7,6 +7,8 @@ import Rate from './Rate';
 const COLUMNS = 'grid grid-cols-[minmax(0,1fr)_3.75rem_2.5rem_2.5rem_2.5rem_3rem] items-center gap-1 pl-3 pr-2';
 
 const count = (c) => (c && c.n ? `${c.hit}/${c.n}` : '–');
+// Bet types whose "1" and "2" do not mean what they usually do: each outcome is spelt out.
+const SPELT = new Set(['2_100', '2_113', '2_115', '2_863', '2_864', '2_92', '2_77']);
 
 /** iddaa's price as a button that puts the bet on the coupon; plain figures once it can no longer be taken. */
 export function OddButton({ match, market, outcome }) {
@@ -15,6 +17,7 @@ export function OddButton({ match, market, outcome }) {
   const leg = {
     matchId: match.id, start: match.start, home: match.home.name, away: match.away.name,
     key: market.key, sov: market.sov, outcome: outcome.name, odd: outcome.odd, name: market.name, mbc: market.mbc ?? match.mbc,
+    say: outcome.say, foreign: outcome.foreign,
   };
   const chosen = useSlip((s) => s.legs.some((l) => sameBet(l, leg)));
   const open = match.status === 'scheduled' && match.start * 1000 > Date.now() && outcome.odd > 1;
@@ -51,7 +54,7 @@ export default function MarketCard({ match, market }) {
       {info && <p className="border-b border-line px-3 py-2 text-xs text-muted">{market.info}</p>}
       <div className={`${COLUMNS} border-b border-line py-0.5 text-2xs font-semibold uppercase text-muted`} aria-hidden="true">
         <span>{t('match.outcome')}</span>
-        <span className="text-center">{t('match.odd')}</span>
+        <span className="text-center normal-case">iddaa</span>
         <span className="text-center">{t('match.home')}</span>
         <span className="text-center">{t('match.away')}</span>
         <span className="truncate text-center">H2H</span>
@@ -60,7 +63,10 @@ export default function MarketCard({ match, market }) {
       <ul className="divide-y divide-line">
         {market.outcomes.map((o) => (
           <li key={o.name} className={`${COLUMNS} min-h-10 py-1`}>
-            <span className="truncate text-sm font-semibold">{outcomeName(o.name)}</span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">{outcomeName(o.name)}</span>
+              {SPELT.has(market.key) && o.say && <span className="block text-2xs leading-tight text-muted">{marketName(o.say)}</span>}
+            </span>
             <span className="min-w-0">
               <OddButton match={match} market={market} outcome={o} />
               {o.foreign && (
@@ -68,6 +74,7 @@ export default function MarketCard({ match, market }) {
                   {t('match.foreignShort')} {odd(o.foreign)}
                 </span>
               )}
+              {o.worth?.verdict === 'good' && <span className="block bg-good text-center font-cond text-2xs font-bold text-white">{t('match.goodPrice')}</span>}
             </span>
             {[o.home, o.away, o.h2h].map((c, i) => (
               <span key={i} className={`num text-center font-cond text-sm ${c?.n && c.hit / c.n >= 0.7 ? 'font-bold' : 'text-muted'}`} title={c?.n ? t('match.hitOf', c) : undefined}>

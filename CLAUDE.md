@@ -34,6 +34,9 @@ See README.md for what the app does and how it is run. This file is what is easy
   price is shown, show the foreign one beside it, and only for the very same bet (`foreignPrice`; double chance is
   worked out from the three result prices).
 - iddaa lists 1.00 for a side it is not taking bets on: that is no price.
+- Whether a bet is worth taking is judged from prices only (`worth` in `core/markets.js`: the foreign bookmaker's
+  chance, else iddaa's own without its margin), never from hit rates. The screens say the bet in words
+  (`core/words.js`): a new bet type needs its sentence there.
 - No default for `JWT_SECRET`.
 - `local/server.js` has no sign-in: it must keep listening on 127.0.0.1 only and refusing other Host names and origins.
 

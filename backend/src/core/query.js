@@ -5,7 +5,8 @@ const store = require('./store');
 const stats = require('./stats');
 const live = require('./live');
 const { teamNumbers } = require('./numbers');
-const { MARKETS, foreignPrice } = require('./markets');
+const { MARKETS, foreignPrice, foreignChance, ownChance, worth } = require('./markets');
+const { describe } = require('./words');
 
 const HOUR = 3600;
 const now = () => Math.floor(Date.now() / 1000);
@@ -163,7 +164,12 @@ function detail(id, { last = 10, venue = 'all' } = {}) {
   const head = summary(match);
   const withForeign = (market) => ({
     ...market,
-    outcomes: market.outcomes.map((o) => ({ ...o, foreign: foreignPrice(head.foreign, market.key, market.sov, o.name) })),
+    outcomes: market.outcomes.map((o) => ({
+      ...o,
+      foreign: foreignPrice(head.foreign, market.key, market.sov, o.name),
+      say: describe(market.key, market.sov, o.name, head.home.name, head.away.name),
+      worth: worth(o.odd, foreignChance(head.foreign, market.key, market.sov, o.name), ownChance(market.key, market.outcomes, o.name)),
+    })),
   });
   return {
     match: { ...head, timeline: match.timeline, stats: match.stats },
@@ -178,6 +184,30 @@ function detail(id, { last = 10, venue = 'all' } = {}) {
   };
 }
 
+// A record this far above what the prices say was made against other kinds of opponent.
+const DOUBT = 0.25;
+const RANK = { good: 0, even: 1 };
+/** What can be bet on first, a price worth having before the rest, and doubtful records last. */
+const bestFirst = (a, b) =>
+  Number(!!b.odd) - Number(!!a.odd) ||
+  (RANK[a.worth?.verdict] ?? 2) - (RANK[b.worth?.verdict] ?? 2) ||
+  Number(a.doubt) - Number(b.doubt) ||
+  b.rate - a.rate ||
+  (b.odd || 0) - (a.odd || 0);
+
+/** A pick with its words and with what the prices make of it. */
+function weighed(pick, head) {
+  const { own, ...rest } = pick;
+  const price = worth(pick.odd, foreignChance(head.foreign, pick.key, pick.sov, pick.name), own);
+  return {
+    ...rest,
+    worth: price,
+    doubt: price?.chance != null && pick.rate - price.chance >= DOUBT,
+    say: describe(pick.key, pick.sov, pick.name, head.home.name, head.away.name),
+    foreignOdd: foreignPrice(head.foreign, pick.key, pick.sov, pick.name),
+  };
+}
+
 /** Offered outcomes that came true in most of both teams' recent matches, for the matches of the coming hours. */
 function highlights({ hours = 36, minRate = 0.75, last = 10, minOdd = 1.2, sport = null } = {}) {
   const matches = followedMatches(`m.status = 'scheduled' AND m.start BETWEEN ? AND ?`, [now(), now() + hours * HOUR]);
@@ -188,13 +218,12 @@ function highlights({ hours = 36, minRate = 0.75, last = 10, minOdd = 1.2, sport
     if (!found.length) continue;
     const head = summary(match);
     // A handful per match, so one lopsided fixture does not fill the screen.
-    for (const pick of found.slice(0, 5)) {
-      const foreignOdd = foreignPrice(head.foreign, pick.key, pick.sov, pick.name);
-      picks.push({ match: head, ...named(pick), outcome: pick.name, name: named(pick).name, foreignOdd });
+    for (const pick of found.map((p) => weighed(p, head)).sort(bestFirst).slice(0, 5)) {
+      picks.push({ match: head, ...named(pick), outcome: pick.name, name: named(pick).name });
     }
   }
   // What can be bet on comes first; unpriced picks (no odds from iddaa yet) follow.
-  picks.sort((a, b) => Number(!!b.odd) - Number(!!a.odd) || b.rate - a.rate || (b.odd || 0) - (a.odd || 0));
+  picks.sort(bestFirst);
   return { picks: picks.slice(0, 150), matches: matches.length, options: { hours, minRate, last, minOdd } };
 }
 

@@ -26,6 +26,7 @@ function Leg({ leg, live }) {
         ) : (
           <span className="text-sm text-muted">–</span>
         )}
+        {leg.say && <span className="block text-sm leading-tight">{marketName(leg.say)}</span>}
         <span className="block truncate text-xs text-muted">
           {marketName(leg.name)}: <b className="text-ink">{outcomeName(leg.outcome)}</b>
         </span>
@@ -35,7 +36,10 @@ function Leg({ leg, live }) {
           {match.score && match.status !== 'scheduled' ? `${match.score[0]}-${match.score[1]}` : `${fullDate(match.start).replace(/ \d{4}$/, '')} ${time(match.start)}`}
         </span>
       )}
-      <span className="num w-11 text-right font-cond text-base font-bold">{odd(leg.odd)}</span>
+      <span className="num w-14 text-right font-cond">
+        <span className="block text-base font-bold leading-tight">{odd(leg.odd)}</span>
+        {leg.foreign && <span className="block text-2xs text-muted">{t('match.foreignShort')} {odd(leg.foreign)}</span>}
+      </span>
     </li>
   );
 }

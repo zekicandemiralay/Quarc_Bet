@@ -178,11 +178,24 @@ const formLine = (r, basket) => `  ${day(r.start)} ${r.venue === 'H' ? 'H' : 'A'
   basket && r.periods ? `  q ${r.periods.map(pair).join(' ')}` : ''}${!basket && r.ht[0] !== null ? `  ht ${pair(r.ht)}` : ''}${
   !basket && r.corners[0] !== null ? `  corners ${pair(r.corners)}` : ''}${!basket && r.cards[0] !== null ? `  cards ${pair(r.cards)}` : ''}`;
 
+// Whether the prices make iddaa's odd worth taking (`worth` in core/markets.js). Past counts play no part.
+const VERDICT = { good: 'GOOD PRICE', even: 'break even', bad: 'not worth it', unknown: 'unclear' };
+// Bet types whose "1" and "2" do not mean what they usually do.
+const SPELT = new Set(['2_100', '2_113', '2_115', '2_863', '2_864', '2_92', '2_77']);
+
+function verdictText(w) {
+  if (!w) return 'no iddaa odd';
+  const chance = w.chance === null ? '' : `, chance by the ${w.from} odds ${pct(w.chance)}`;
+  const money = w.per100 === null ? '' : `, ${w.per100 > 0 ? '+' : ''}${w.per100} per 100 staked in the long run`;
+  return `${VERDICT[w.verdict]}${chance} (break even needs ${pct(w.needed)}${money})`;
+}
+
 function marketLines(market) {
   const head = market.name.en;
   return market.outcomes.map((o) => {
     const tally = (t) => (t ? `${t.hit}/${t.n}` : '–');
-    return `  ${head.padEnd(52)} ${String(o.name).padEnd(9)} ${o.odd ? o.odd.toFixed(2).padStart(6) : '     –'}  home ${tally(o.home).padEnd(6)} away ${tally(o.away).padEnd(6)} h2h ${tally(o.h2h).padEnd(6)} ${pct(o.rate).padStart(4)}${o.foreign ? `   foreign ${o.foreign.toFixed(2)}` : ''}`;
+    return `  ${head.padEnd(52)} ${String(o.name).padEnd(9)} ${o.odd ? o.odd.toFixed(2).padStart(6) : '     –'}  home ${tally(o.home).padEnd(6)} away ${tally(o.away).padEnd(6)} h2h ${tally(o.h2h).padEnd(6)} ${pct(o.rate).padStart(4)}${o.foreign ? `   foreign ${o.foreign.toFixed(2)}` : ''}${o.worth?.verdict === 'good' ? '   GOOD PRICE' : ''}${
+      SPELT.has(market.key) && o.say ? `   = ${o.say.en}` : ''}`;
   });
 }
 
@@ -268,8 +281,14 @@ const commands = {
     const d = await api(`/api/highlights${query({ hours: flags.hours, minRate: flags.rate, last: flags.last, minOdd: flags.minodd, sport: sportOf(flags.sport) || undefined })}`);
     if (flags.json) return console.log(JSON.stringify(d));
     console.log(`${d.picks.length} picks from ${d.matches} matches in the next ${d.options.hours} h (came true in at least ${pct(d.options.minRate)} of both teams' last ${d.options.last}):`);
+    const num = (v) => (v ? v.toFixed(2) : 'none');
+    const priced = d.picks.filter((p) => p.odd);
+    if (priced.length && !priced.some((p) => p.worth?.verdict === 'good')) console.log('No pick here has a price worth taking.');
     for (const p of d.picks.slice(0, 40)) {
-      console.log(`${pct(p.rate).padStart(4)}  ${p.odd ? p.odd.toFixed(2).padStart(5) : '    –'}  foreign ${p.foreignOdd ? p.foreignOdd.toFixed(2).padStart(5) : '    –'}  ${p.name.en}: ${p.outcome}   | #${p.match.id} ${p.match.home.name} - ${p.match.away.name}, ${when(p.match.start)} (home ${p.home.hit}/${p.home.n}, away ${p.away.hit}/${p.away.n})`);
+      console.log(`\n#${p.match.id} ${p.match.home.name} - ${p.match.away.name}, ${when(p.match.start)}`);
+      console.log(`  ${p.say?.en || `${p.name.en}: ${p.outcome}`}   [${p.name.en}: ${p.outcome}]`);
+      console.log(`  iddaa ${num(p.odd)} · foreign ${num(p.foreignOdd)} · ${verdictText(p.worth)}`);
+      console.log(`  recent games ${pct(p.rate)} (home ${p.home.hit}/${p.home.n}, away ${p.away.hit}/${p.away.n})${p.doubt ? ': far above what the odds say, those games were against other opponents' : ''}`);
     }
   },
 

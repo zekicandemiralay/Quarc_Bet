@@ -92,11 +92,15 @@ export default function Slip() {
                 <span className="block truncate text-sm font-semibold">
                   {l.home} – {l.away}
                 </span>
+                {l.say && <span className="block text-sm leading-tight">{marketName(l.say)}</span>}
                 <span className="block truncate text-xs text-muted">
                   {shortDate(l.start)} {time(l.start)} · {marketName(l.name)}: <b className="text-ink">{outcomeName(l.outcome)}</b>
                 </span>
               </span>
-              <span className="num font-cond text-lg font-bold">{odd(l.odd)}</span>
+              <span className="num text-right font-cond">
+                <span className="block text-lg font-bold leading-tight">{odd(l.odd)}</span>
+                {l.foreign && <span className="block text-2xs text-muted">{t('match.foreignShort')} {odd(l.foreign)}</span>}
+              </span>
               <button type="button" aria-label={t('slip.remove')} className="px-1 text-muted hover:text-bad" onClick={() => remove(l.matchId)}>
                 ✕
               </button>

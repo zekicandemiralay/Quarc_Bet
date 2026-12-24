@@ -111,6 +111,7 @@ export default function Matches() {
           </select>
         )}
       </div>
+      {[...matches, ...next].some((m) => m.status === 'scheduled' && m.odds) && <p className="text-xs text-muted">{t('matches.oddsKey')}</p>}
       {error && !data && <ErrorBox error={error} retry={reload} />}
       {!data && !error && <Loading />}
       {data && (
