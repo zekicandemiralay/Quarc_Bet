@@ -1,0 +1,99 @@
+# Quarc Bet
+
+Live scores in the style of Maçkolik, with statistics for the bets iddaa offers: for each match, in how many of
+the teams' recent games each pick came true. A private app of the Quarc suite: it signs in with the shared Quarc
+account, and it is not listed in Quarc Store.
+
+It never takes a bet and never touches money. Coupons in the app are virtual.
+
+## What it does
+
+- **Matches**: live, the next 24 hours, upcoming and results, with scores pushed to the screen as they change
+  (quarter by quarter in basketball).
+- **Match page**: every supported iddaa bet with its odds and hit counts for the home team, the away team and
+  their meetings (last 5/10/15/20, all matches or home/away only), an over/under explorer for any line, recent
+  matches, the table, and live events.
+- **Picks**: the choices of the coming matches that came true most often.
+- **Simulation**: "what if I had played this on every past match?", judging each match only on what was known
+  before it. It can try all bets at once.
+- **Coupons**: virtual coupons, settled by themselves when the matches end.
+- Turkish and English, light and dark.
+
+**Followed**: the top 10 of the Premier League, La Liga, Serie A, Bundesliga and Ligue 1, every Süper Lig team,
+and every Basketbol Süper Ligi team.
+
+## Where the data comes from
+
+| Source | Used for |
+|---|---|
+| iddaa's public sportsbook and statistics services | offered bets and odds, team histories (with basketball quarter scores), live scores |
+| ESPN's public endpoints | football tables, fixtures, results, match events, old closing odds (bookmakers, not iddaa) |
+
+Both are free and undocumented, so either can change without notice. `bash check.sh` shows which source last
+failed. The Turkish Basketball Federation's site and Sofascore refuse automated access, and the app does not
+work around that.
+
+Limits worth knowing:
+
+- iddaa opens odds only some time before a match. Until then the match shows statistics for standard lines.
+- Basketball history comes from what iddaa lists for upcoming games, so it is thin at first and grows as rounds
+  are played.
+- The simulation's "real odds" are international bookmakers' closing odds from ESPN, not iddaa's, and exist for
+  football match result and over/under only. Other bets are counted at the price you type in.
+- A pick that often came true in the past is not likely to make money. The simulation is there to show that
+  honestly.
+
+## Run it on the server
+
+It needs Docker, the shared login (`quarc-auth`, in Quarc_Store/auth) running on the same server, and the
+server's Tailscale certificate in `/var/lib/tailscale/certs`.
+
+```bash
+git clone https://github.com/zekicandemiralay/Quarc_Bet.git
+cd Quarc_Bet
+bash deploy.sh      # takes JWT_SECRET from ../Quarc_Store/auth/.env if there is no .env yet
+bash check.sh
+```
+
+The web app is then at **https://quarcnet0.tail84500c.ts.net:4013**.
+
+The first start loads about a season and a half of football history and takes some minutes. Old closing odds are
+then filled in slowly over a few hours. Nothing needs to be done for either.
+
+If `quarcnet0` is not the server's name, change it in `frontend/nginx.conf`, `desktop/src-tauri/tauri.conf.json`,
+`desktop/src-tauri/capabilities/default.json` and `.github/workflows/release.yml`.
+
+| Command | What it does |
+|---|---|
+| `bash deploy.sh [frontend\|backend]` | pull and rebuild |
+| `bash check.sh` | health check |
+| `bash backup.sh` | copy the database and `.env` into `./backup_<time>/` |
+| `bash restore.sh <dir>` | put a backup back |
+
+## Install the apps
+
+Download from [the latest release](https://github.com/zekicandemiralay/Quarc_Bet/releases/latest):
+
+- **Android**: `Quarc-Bet-Android.apk`. Allow "install unknown apps" for the browser or file manager, then open it.
+- **Windows**: `..._x64-setup.exe`.
+
+Tailscale must be connected on the device. The apps check GitHub for newer versions and offer them.
+
+## Release a new version
+
+Push a tag: `git tag v1.0.1 && git push origin v1.0.1`. GitHub Actions runs the tests, builds the Windows
+installer and the signed APK, and publishes the release. The server is updated separately with `bash deploy.sh`.
+
+Signing uses the repository secrets `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD` (key alias `quarc-bet`). The same
+keystore and its password are kept in `mobile/`, outside git. **Keep that file**: Android accepts an update only
+if it is signed with the same key.
+
+## Development
+
+```bash
+cd backend && npm ci && npm test     # JWT_SECRET=... npm run dev   (port 3013)
+cd frontend && npm ci && npm test    # npm run dev proxies /api to 3013 and /api/auth to 3002
+```
+
+This folder is synced by Proton Drive. Install and build in a copy outside it: a synced `node_modules` or
+`target` folder causes conflict copies.

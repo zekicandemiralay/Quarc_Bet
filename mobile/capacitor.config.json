@@ -1,0 +1,9 @@
+{
+  "appId": "com.quarc.bet",
+  "appName": "Quarc Bet",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0c0f14"
+  }
+}

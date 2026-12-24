@@ -1,0 +1,47 @@
+services:
+  # "bet-backend", not "backend": the web container also sits on the shared network, where other apps have a
+  # `backend` of their own.
+  bet-backend:
+    build:
+      context: ./backend
+    volumes:
+      - bet_data:/app/data
+    environment:
+      - PORT=3013
+      - DB_PATH=/app/data/bet.db
+      # The same value as quarc-auth's. No fallback on purpose: a published key would let anyone forge a login.
+      - JWT_SECRET=${JWT_SECRET:?set JWT_SECRET in .env (the same value as Quarc_Store/auth/.env)}
+      - SECURE_COOKIE=${SECURE_COOKIE:-true}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-}
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - app-network
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "${HTTPS_PORT:-4013}:443"
+    volumes:
+      - /var/lib/tailscale/certs:/etc/nginx/ssl:ro
+    depends_on:
+      - bet-backend
+    restart: unless-stopped
+    networks:
+      - app-network
+      # Lets nginx reach the quarc-auth container by name for /api/auth/*.
+      - quarcnet-shared
+
+networks:
+  app-network:
+    driver: bridge
+  quarcnet-shared:
+    external: true
+
+volumes:
+  bet_data:

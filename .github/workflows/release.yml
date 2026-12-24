@@ -1,0 +1,150 @@
+name: Release
+
+# A tag v1.2.3 builds the Windows installer and the signed Android APK and publishes them as one release.
+# The web app is not released from here: the server builds it (bash deploy.sh).
+on:
+  push:
+    tags: ['v*']
+
+env:
+  SERVER_URL: https://quarcnet0.tail84500c.ts.net:4013
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  create-release:
+    needs: tests
+    permissions:
+      contents: write
+    runs-on: ubuntu-22.04
+    outputs:
+      release_id: ${{ steps.create.outputs.result }}
+    steps:
+      - name: Create draft release
+        id: create
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const tag = context.ref.replace('refs/tags/', '');
+            const body = [
+              '| Platform | File |',
+              '|----------|------|',
+              '| Android  | `Quarc-Bet-Android.apk` |',
+              '| Windows  | `*_x64-setup.exe` |',
+              '',
+              'Tailscale must be connected, and you sign in with your Quarc account.',
+            ].join('\n');
+            const { data } = await github.rest.repos.createRelease({
+              owner: context.repo.owner, repo: context.repo.repo, tag_name: tag,
+              name: `Quarc Bet ${tag}`, body, draft: true, prerelease: false,
+            });
+            return data.id;
+
+  windows:
+    needs: create-release
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+      - working-directory: desktop
+        run: npm ci
+      - name: Set version from tag
+        working-directory: desktop/src-tauri
+        shell: bash
+        run: |
+          TAG=${GITHUB_REF#refs/tags/v}
+          node -e "const fs=require('fs'),c=JSON.parse(fs.readFileSync('tauri.conf.json','utf8'));c.version='${TAG}';fs.writeFileSync('tauri.conf.json',JSON.stringify(c,null,2)+'\n')"
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: desktop
+          releaseId: ${{ needs.create-release.outputs.release_id }}
+
+  android:
+    needs: create-release
+    permissions:
+      contents: write
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build the web app for Android (bundled, talks to the server)
+        working-directory: frontend
+        run: |
+          npm ci
+          VITE_API_URL="$SERVER_URL" npm run build
+      - name: Put it into the Android app
+        run: cp -r frontend/dist/. mobile/www/
+      - working-directory: mobile
+        run: npm ci && npx cap sync android
+      - name: Set version from tag
+        working-directory: mobile/android
+        run: |
+          TAG=${GITHUB_REF#refs/tags/v}
+          # MAJOR*10000 + MINOR*100 + PATCH, so it always grows (same as the other Quarc apps).
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$TAG"
+          CODE=$((MAJOR * 10000 + MINOR * 100 + ${PATCH:-0}))
+          sed -i "s/versionCode [0-9]*/versionCode $CODE/" app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"$TAG\"/" app/build.gradle
+      - name: Decode and check the keystore
+        working-directory: mobile/android/app
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
+          [ -s release.keystore ] || { echo "::error::KEYSTORE_BASE64 secret is missing or empty"; exit 1; }
+          keytool -list -keystore release.keystore -storepass:env KEYSTORE_PASSWORD -alias quarc-bet > /dev/null \
+            || { echo "::error::Keystore could not be opened: wrong KEYSTORE_PASSWORD, bad KEYSTORE_BASE64, or no key with alias quarc-bet"; exit 1; }
+      - name: Build signed release APK
+        working-directory: mobile/android
+        env:
+          KEYSTORE_PATH: release.keystore
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: quarc-bet
+          KEY_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: chmod +x gradlew && ./gradlew assembleRelease
+      - name: Upload APK to the release
+        uses: actions/github-script@v7
+        env:
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+        with:
+          script: |
+            const fs = require('fs');
+            await github.rest.repos.uploadReleaseAsset({
+              owner: context.repo.owner, repo: context.repo.repo, release_id: Number(process.env.RELEASE_ID),
+              name: 'Quarc-Bet-Android.apk',
+              data: fs.readFileSync('mobile/android/app/build/outputs/apk/release/app-release.apk'),
+            });
+
+  publish:
+    needs: [create-release, windows, android]
+    permissions:
+      contents: write
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          RELEASE_ID: ${{ needs.create-release.outputs.release_id }}
+        with:
+          script: |
+            await github.rest.repos.updateRelease({
+              owner: context.repo.owner, repo: context.repo.repo,
+              release_id: Number(process.env.RELEASE_ID), draft: false, make_latest: 'true',
+            });

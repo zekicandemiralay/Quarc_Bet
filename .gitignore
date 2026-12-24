@@ -1,0 +1,29 @@
+.env
+.claude/
+.vscode/
+node_modules/
+backend/data/
+backups/
+backup_*/
+frontend/dist/
+mobile/www/*
+!mobile/www/index.html
+mobile/android/app/build/
+mobile/android/build/
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/app/src/main/assets/public/
+mobile/android/app/src/main/assets/capacitor.config.json
+mobile/android/app/src/main/assets/capacitor.plugins.json
+mobile/android/app/src/main/res/xml/config.xml
+mobile/android/capacitor-cordova-android-plugins/
+*.keystore
+*.jks
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+*.log
+# Proton Drive conflict copies
+*(# *#)*
+# The Android signing key and its password stay on this PC (and in the GitHub secrets)
+mobile/keystore-password.txt
+mobile/*.keystore

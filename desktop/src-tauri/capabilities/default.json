@@ -1,0 +1,9 @@
+{
+  "identifier": "default",
+  "description": "The window shows the web app from the Quarc server. That page may ask this app's version and open a release download in the browser, nothing else.",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["https://quarcnet0.tail84500c.ts.net:4013/*"]
+  },
+  "permissions": ["core:app:allow-version", "shell:allow-open"]
+}

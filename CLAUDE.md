@@ -1,0 +1,33 @@
+# Quarc Bet: notes for working on this code
+
+See README.md for what the app does and how it is run. This file is what is easy to get wrong.
+
+## Layout
+
+- `backend/` Node (Express, better-sqlite3). `src/sources` talk to the outside, `src/jobs` keep data current,
+  `src/core` is the logic (markets, stats, simulate, coupons, live), `src/routes/api.js` the whole API.
+- `frontend/` Vite, React, Tailwind, zustand, i18next. Turkish is the default language.
+- `mobile/` Capacitor 6 Android shell (the web build is bundled, `VITE_API_URL` points at the server).
+- `desktop/` Tauri 2 Windows shell: a window showing the server's web app.
+
+## Rules
+
+- Statistics must be right. A bet type is supported only if `core/markets.js` can decide it from a stored result,
+  and it has a test. An unknown iddaa market is left out, never guessed.
+- iddaa notation stays as iddaa writes it: outcomes `1`, `0` (draw), `2`, `Alt`, `Üst`, `Var`, `Yok`. Markets are
+  keyed `${t}_${st}`.
+- Football result bets are on 90 minutes; basketball ones include overtime unless the market says otherwise.
+- The simulation must never use a match, or anything after it, to judge that match.
+- Outside sources: keep the honest User-Agent and the per-host gaps in `sources/http.js`. A source that refuses
+  automated access is not used.
+- No default for `JWT_SECRET`.
+
+## Gotchas
+
+- The backend's compose service is `bet-backend`: other apps have a `backend` on the shared network.
+- Do not `npm install` or build inside this synced folder; copy it elsewhere first. Never `git add -A` blindly:
+  Proton Drive can leave conflict copies named `(# ... #)`.
+- `useEffect` bodies need braces. Newer browsers return a Promise from `scrollTo`, which React calls as cleanup.
+- Not in Quarc Store: no sign-in kit, promo or required-update gate.
+- The Android build needs Java 17 (CI); Gradle 8.2.1 does not run on Java 21.
+- A new host name or port means editing nginx.conf, tauri.conf.json, capabilities/default.json and release.yml.

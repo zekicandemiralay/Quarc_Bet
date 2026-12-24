@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import useData from '../lib/useData';
+import useLive, { withLive } from '../store/liveStore';
+import usePrefs from '../store/prefsStore';
+import { dayKey, dayName } from '../lib/format';
+import MatchRow from '../components/MatchRow';
+import { Chips, Empty, ErrorBox, Loading, Tabs } from '../components/ui';
+
+const SCOPES = ['live', 'day', 'upcoming', 'results'];
+
+/** Day by day, and within a day competition by competition, in the order the matches come. */
+function grouped(matches) {
+  const days = new Map();
+  for (const m of matches) {
+    const day = dayKey(m.start);
+    if (!days.has(day)) days.set(day, { start: m.start, comps: new Map() });
+    const comps = days.get(day).comps;
+    const comp = m.comp || '—';
+    if (!comps.has(comp)) comps.set(comp, []);
+    comps.get(comp).push(m);
+  }
+  return [...days.values()].map((d) => ({ start: d.start, comps: [...d.comps] }));
+}
+
+function Days({ matches }) {
+  return grouped(matches).map((day) => (
+    <section key={day.start} className="space-y-2">
+      <h2 className="px-1 pt-1 text-xs font-bold uppercase tracking-wide text-muted">{dayName(day.start)}</h2>
+      {day.comps.map(([comp, list]) => (
+        <div key={comp} className="card overflow-hidden">
+          <h3 className="border-b border-line bg-raised px-3 py-1.5 text-xs font-semibold">{comp}</h3>
+          <div className="divide-y divide-line">
+            {list.map((m) => (
+              <MatchRow key={m.id} match={m} />
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  ));
+}
+
+export default function Matches() {
+  const { t } = useTranslation();
+  const [scope, setScope] = useState(() => sessionStorage.getItem('bet_scope') || 'day');
+  const { sport, setSport } = usePrefs();
+  const live = useLive((s) => s.matches);
+  const { data, error, stale, reload } = useData(`/api/matches?scope=${scope}`, { every: 45000 });
+
+  const choose = (value) => {
+    sessionStorage.setItem('bet_scope', value);
+    setScope(value);
+  };
+  const bySport = (list) => (sport ? list.filter((m) => m.sport === sport) : list).map((m) => withLive(m, live));
+  let matches = data ? bySport(data.matches) : [];
+  if (scope === 'live') matches = matches.filter((m) => m.status === 'live');
+  const next = data && scope === 'day' ? bySport(data.next) : [];
+  const liveCount = data?.liveCount || 0;
+
+  return (
+    <div className="space-y-3">
+      <Chips
+        label="sport"
+        value={sport}
+        onChange={setSport}
+        options={[
+          { value: 0, label: t('sport.all') },
+          { value: 1, label: `⚽ ${t('sport.football')}` },
+          { value: 2, label: `🏀 ${t('sport.basketball')}` },
+        ]}
+      />
+      <Tabs
+        value={scope}
+        onChange={choose}
+        options={SCOPES.map((s) => ({ value: s, label: s === 'live' && liveCount ? `${t('matches.live')} (${liveCount})` : t(`matches.${s}`) }))}
+      />
+      {error && !data && <ErrorBox error={error} retry={reload} />}
+      {!data && !error && <Loading />}
+      {data && (
+        <div className={`space-y-3 ${stale ? 'opacity-50' : ''}`}>
+          {matches.length === 0 && <Empty>{t(scope === 'live' ? 'matches.noneLive' : 'matches.none')}</Empty>}
+          <Days matches={matches} />
+          {next.length > 0 && (
+            <>
+              <h2 className="px-1 pt-3 text-sm font-bold">{t('matches.next')}</h2>
+              <Days matches={next} />
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
