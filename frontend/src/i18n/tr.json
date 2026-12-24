@@ -110,7 +110,12 @@
     "foreignClosing": "Yabancı büro kapanış oranı ({{provider}})",
     "goodPrice": "iyi oran",
     "worthHelp": "“iyi oran”: yabancı büroya göre iddaa bu seçime hak ettiğinden fazla ödüyor.",
-    "noForeign": "Bu maç için yabancı oran yok."
+    "noForeign": "Bu maç için yabancı oran yok.",
+    "books": "Avrupa büroları",
+    "bookmaker": "Büro",
+    "booksAverage": "Büro ortalaması",
+    "booksBest": "En yüksek oran",
+    "booksAt": "Avrupa oranları {{time}} itibarıyla (football-data.co.uk). Haftada iki kez yenilenir, anlık değildir."
   },
   "lines": {
     "intro": "İstediğin sayıyı, devreyi ve çizgiyi seç: son maçların kaçında üstünde, kaçında altında kalmış.",

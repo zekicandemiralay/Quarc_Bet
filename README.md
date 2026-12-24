@@ -38,6 +38,7 @@ It never takes a bet and never touches money. Coupons in the app are virtual.
 |---|---|
 | iddaa's public sportsbook and statistics services | offered bets and odds, team histories (with basketball quarter scores), live scores |
 | ESPN's public endpoints | football tables, fixtures, results, match events; a foreign bookmaker’s odds for football and the NBA (not iddaa’s) |
+| [football-data.co.uk](https://www.football-data.co.uk)'s free fixtures file | European bookmakers' result and 2.5 goal odds, twice a week (private use; blocked in Turkey) |
 
 Both are free and undocumented, so either can change without notice. `bash check.sh` shows which source last
 failed. The Turkish Basketball Federation's site and Sofascore refuse automated access, and the app does not
@@ -52,6 +53,9 @@ Limits worth knowing:
   kick-off on every match. For football it covers the result, double chance (worked out from the result), one total
   and, where DraftKings lists them, team goals, corners, first-half bets and both teams to score. For the NBA: the
   winner, one total, the handicap, the first-half handicap and overtime. Other leagues and cups often have none.
+- A football match page also lists European bookmakers (Pinnacle, Bet365 and others) for the result and 2.5 goals,
+  for the followed domestic leagues except Austria's. They are up to some days old, so they are there to look at:
+  the verdict on a bet still comes from the current foreign price. None of this covers basketball.
 - The simulation counts money at those foreign closing odds, and at iddaa's for matches played since the app has
   been running. Other bets are counted at the price you type in.
 - A pick that often came true in the past is not likely to make money. The simulation is there to show that

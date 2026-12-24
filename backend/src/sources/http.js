@@ -1,4 +1,4 @@
-// Polite JSON fetching: one queue per host with a minimum gap between requests, a timeout and a retry.
+// Polite fetching (JSON, and one text file): one queue per host with a minimum gap between requests, a timeout and a retry.
 // Every outside request the server makes goes through here (the live socket aside).
 const config = require('../config');
 
@@ -26,9 +26,9 @@ function note(host, ok, error) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function fetchOnce(url, timeout) {
+async function fetchOnce(url, timeout, text) {
   const res = await fetch(url, {
-    headers: { 'User-Agent': config.userAgent, Accept: 'application/json' },
+    headers: { 'User-Agent': config.userAgent, Accept: text ? 'text/csv, text/plain' : 'application/json' },
     signal: AbortSignal.timeout(timeout),
   });
   if (!res.ok) {
@@ -36,7 +36,7 @@ async function fetchOnce(url, timeout) {
     err.status = res.status;
     throw err;
   }
-  return res.json();
+  return text ? res.text() : res.json();
 }
 
 async function drain(host) {
@@ -51,12 +51,12 @@ async function drain(host) {
     try {
       let data;
       try {
-        data = await fetchOnce(job.url, job.timeout);
+        data = await fetchOnce(job.url, job.timeout, job.text);
       } catch (err) {
         // A client error will not get better by asking again.
         if (err.status && err.status < 500 && err.status !== 429) throw err;
         await sleep(err.status === 429 ? 5000 : 800);
-        data = await fetchOnce(job.url, job.timeout);
+        data = await fetchOnce(job.url, job.timeout, job.text);
       }
       note(host, true);
       job.resolve(data);
@@ -68,18 +68,22 @@ async function drain(host) {
   q.running = false;
 }
 
-/** GET a JSON document. `priority: 'low'` waits behind everything a person or the live feed is waiting for. */
-function getJson(url, { timeout = 20000, priority = 'high' } = {}) {
+function get(url, { timeout = 20000, priority = 'high', text = false } = {}) {
   if (config.offline) return Promise.reject(new Error('offline'));
   const host = new URL(url).host;
   if (!queues.has(host)) queues.set(host, { high: [], low: [], running: false, last: 0 });
   return new Promise((resolve, reject) => {
-    queues.get(host)[priority === 'low' ? 'low' : 'high'].push({ url, timeout, resolve, reject });
+    queues.get(host)[priority === 'low' ? 'low' : 'high'].push({ url, timeout, text, resolve, reject });
     drain(host);
   });
 }
 
+/** GET a JSON document. `priority: 'low'` waits behind everything a person or the live feed is waiting for. */
+const getJson = (url, options) => get(url, options);
+/** GET a text document. */
+const getText = (url, options) => get(url, { ...options, text: true });
+
 const sourceHealth = () => Object.fromEntries(health);
 const backlog = () => Object.fromEntries([...queues].map(([h, q]) => [h, q.high.length + q.low.length]));
 
-module.exports = { getJson, sourceHealth, backlog };
+module.exports = { getJson, getText, sourceHealth, backlog };

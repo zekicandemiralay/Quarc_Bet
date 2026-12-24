@@ -51,6 +51,60 @@ function ForeignPrices({ match }) {
 }
 
 /** The scoreboard. */
+/** European bookmakers' result and 2.5 goal prices, under iddaa's for the same bets. Read twice a week, not live. */
+function Books({ data }) {
+  const { t } = useTranslation();
+  if (!data.books?.list.length) return null;
+  const odds = (find) => Object.fromEntries((data.markets.find(find)?.outcomes || []).map((o) => [o.name, o.odd]));
+  const result = odds((m) => m.key === '1_1');
+  const goals = odds((m) => m.key === '2_101' && Number(m.sov) === 2.5);
+  const rows = [
+    { id: 'iddaa', label: 'iddaa', values: [result['1'], result['0'], result['2'], goals.Alt, goals['Üst']] },
+    ...data.books.list.map((b) => ({
+      id: b.id,
+      label: b.name === 'average' ? t('match.booksAverage') : b.name === 'best' ? t('match.booksBest') : b.name,
+      values: [b.home, b.draw, b.away, b.under, b.over],
+    })),
+  ];
+  return (
+    <section className="sheet">
+      <h2 className="bar">{t('match.books')}</h2>
+      <table className="num w-full font-cond text-sm">
+        <thead>
+          <tr className="text-xs text-muted">
+            <th className="px-3 py-1 text-left font-medium">{t('match.bookmaker')}</th>
+            {['1', '0', '2'].map((name) => (
+              <th key={name} className="px-1 py-1 text-right font-medium">
+                {name}
+              </th>
+            ))}
+            {['Alt', 'Üst'].map((name) => (
+              <th key={name} className="whitespace-nowrap px-1 py-1 text-right font-medium last:pr-3">
+                {outcomeName(name)} 2.5
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id} className={`border-t border-line ${r.id === 'iddaa' ? 'bg-accent/25 font-bold' : ''}`}>
+              <td className="max-w-0 truncate px-3 py-1" style={{ width: '36%' }}>
+                {r.label}
+              </td>
+              {r.values.map((value, i) => (
+                <td key={i} className="px-1 py-1 text-right last:pr-3">
+                  {value ? odd(value) : '–'}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="border-t border-line px-3 py-1 text-xs text-muted">{t('match.booksAt', { time: stamp(data.books.at) })}</p>
+    </section>
+  );
+}
+
 function Head({ match }) {
   const { t } = useTranslation();
   const { live, status } = match;
@@ -121,6 +175,7 @@ function Stats({ data, match }) {
   return (
     <div className="space-y-3">
       <ForeignPrices match={match} />
+      <Books data={data} />
       {noHistory && <Empty>{t('match.noHistory')}</Empty>}
       <Choice
         strip

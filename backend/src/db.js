@@ -58,6 +58,13 @@ CREATE INDEX IF NOT EXISTS matches_away ON matches(away_id, start);
 CREATE UNIQUE INDEX IF NOT EXISTS matches_espn ON matches(espn_id) WHERE espn_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS matches_br ON matches(br_id);
 
+-- European bookmakers' prices for a football match, as they stood when football-data.co.uk's file was read.
+CREATE TABLE IF NOT EXISTS book_odds (
+  match_id INTEGER PRIMARY KEY REFERENCES matches(id) ON DELETE CASCADE,
+  books TEXT NOT NULL,
+  at INTEGER NOT NULL
+);
+
 -- The iddaa bulletin entry of a followed match: its bet types and odds.
 CREATE TABLE IF NOT EXISTS events (
   iddaa_id INTEGER PRIMARY KEY,

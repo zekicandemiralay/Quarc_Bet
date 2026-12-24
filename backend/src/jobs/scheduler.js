@@ -7,6 +7,7 @@ const follow = require('./follow');
 const fixtures = require('./fixtures');
 const bulletin = require('./bulletin');
 const foreign = require('./foreign');
+const books = require('./books');
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -95,6 +96,8 @@ async function start() {
   foreign.askAgain();
   loop('odds', MINUTE, () => foreign.refreshComing(20), { delay: 30 * 1000, retry: 10 * MINUTE });
   loop('old-odds', 15 * 1000, () => foreign.fillClosing(60), { delay: MINUTE, retry: 10 * MINUTE });
+  // European bookmakers: the file is downloaded twice a week at most, the job itself sees to that.
+  loop('books', HOUR, () => books.refresh(), { delay: 2 * MINUTE, retry: HOUR });
   loop('coupons', 2 * MINUTE, async () => coupons.settle(), { delay: MINUTE });
 }
 

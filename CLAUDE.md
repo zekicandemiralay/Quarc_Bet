@@ -35,6 +35,10 @@ See README.md for what the app does and how it is run. This file is what is easy
   price is shown, show the foreign one beside it, and only for the very same bet (`foreignPrice`; double chance is
   worked out from the three result prices).
 - iddaa lists 1.00 for a side it is not taking bets on: that is no price.
+- football-data.co.uk (`sources/footballdata.js`, European bookmakers) allows private use and two automated downloads
+  a week: `jobs/books.js` keeps to that across restarts. Do not poll it more often or add files to the download. Its
+  prices are days old, so they are shown (`book_odds`, the match page) but judge nothing. It is blocked in Turkey, so
+  the PC app has none; `/api/health` (`europeanOdds`) says what the server read and which names found no match.
 - ESPN's `propBets` do not say over or under, yes or no. They come over (yes) first, and `parseProps` uses
   over/under pairs only where the lines prove it. Basketball's have one line each, so they are not read.
 - Whether a bet is worth taking is judged from prices only (`worth` in `core/markets.js`: the foreign bookmaker's

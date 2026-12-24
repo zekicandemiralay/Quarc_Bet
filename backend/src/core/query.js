@@ -155,6 +155,12 @@ function numbersOf(match, options) {
   return { home: teamNumbers(match.sport, lists.home, match.home_id), away: teamNumbers(match.sport, lists.away, match.away_id) };
 }
 
+/** European bookmakers' prices of a football match, with when they were read; null when there are none. */
+function booksOf(matchId) {
+  const row = getDb().prepare('SELECT books, at FROM book_odds WHERE match_id = ?').get(matchId);
+  return row ? { at: row.at, list: parse(row.books) || [] } : null;
+}
+
 /** One match: header, live state, bet types with their hit rates, and the histories behind them. */
 function detail(id, { last = 10, venue = 'all' } = {}) {
   const match = store.matchById(id);
@@ -174,6 +180,7 @@ function detail(id, { last = 10, venue = 'all' } = {}) {
   return {
     match: { ...head, timeline: match.timeline, stats: match.stats },
     source: data.source,
+    books: booksOf(match.id),
     markets: data.markets.map((m) => named(withForeign(m))),
     history: data.history,
     numbers: numbersOf(match, { last, venue }),

@@ -110,7 +110,12 @@
     "foreignClosing": "Foreign closing odds ({{provider}})",
     "goodPrice": "good price",
     "worthHelp": "“good price”: by the foreign bookmaker's odds, iddaa pays more for this outcome than it should.",
-    "noForeign": "No foreign odds for this match."
+    "noForeign": "No foreign odds for this match.",
+    "books": "European bookmakers",
+    "bookmaker": "Bookmaker",
+    "booksAverage": "Bookmakers' average",
+    "booksBest": "Highest odd",
+    "booksAt": "European odds as of {{time}} (football-data.co.uk). Refreshed twice a week, not live."
   },
   "lines": {
     "intro": "Choose a number, a period and a line: see how many of the recent matches went over it and how many under.",

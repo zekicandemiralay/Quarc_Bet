@@ -7,6 +7,7 @@ const { cors } = require('./middleware/cors');
 const { sourceHealth, backlog } = require('./sources/http');
 const apiRoutes = require('./routes/api');
 const scheduler = require('./jobs/scheduler');
+const books = require('./jobs/books');
 
 if (!process.env.JWT_SECRET) {
   console.error('JWT_SECRET is not set. It must be the same value as quarc-auth’s (see .env.example).');
@@ -26,7 +27,7 @@ app.use((_req, res, next) => {
   next();
 });
 
-// Open on purpose (check.sh and Docker use it): ages and counts only, nothing about anyone.
+// Open on purpose (check.sh and Docker use it): the state of the sources only, nothing about anyone.
 app.get('/api/health', (_req, res) => {
   const age = (ms) => (ms ? Math.round((Date.now() - ms) / 1000) : null);
   const db = getDb();
@@ -44,6 +45,7 @@ app.get('/api/health', (_req, res) => {
       Object.entries(sourceHealth()).map(([host, h]) => [host, { ok: h.ok, requests: h.requests, failures: h.failures, error: h.error }]),
     ),
     queued: backlog(),
+    europeanOdds: books.status(),
   });
 });
 

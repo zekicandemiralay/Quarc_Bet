@@ -255,6 +255,13 @@ const commands = {
     if (flags.json) return console.log(JSON.stringify(d));
     const basket = d.match.sport === 2;
     console.log(matchLine(d.match));
+    if (d.books?.list.length) {
+      console.log(`\nEuropean bookmakers, as of ${when(d.books.at)} (not live):`);
+      const num = (v) => (v ? v.toFixed(2) : '–');
+      for (const b of d.books.list) {
+        console.log(`  ${b.name.padEnd(18)} 1 ${num(b.home)} · 0 ${num(b.draw)} · 2 ${num(b.away)}   2.5: Alt ${num(b.under)} / Üst ${num(b.over)}`);
+      }
+    }
     const supported = d.markets.filter((m) => m.supported);
     console.log(`\nBet types (${d.source === 'iddaa' ? `iddaa odds as of ${when(d.oddsAt)}` : 'iddaa has no odds yet: standard lines'}); hits in each team's last ${flags.last || 10}:`);
     // A full list runs to hundreds of lines; without --all the plain ones are shown.
