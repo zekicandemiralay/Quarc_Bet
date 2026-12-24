@@ -36,7 +36,7 @@ It never takes a bet and never touches money. Coupons in the app are virtual.
 | Source | Used for |
 |---|---|
 | iddaa's public sportsbook and statistics services | offered bets and odds, team histories (with basketball quarter scores), live scores |
-| ESPN's public endpoints | football tables, fixtures, results, match events, old closing odds (bookmakers, not iddaa) |
+| ESPN's public endpoints | football tables, fixtures, results, match events; a foreign bookmaker’s odds for football and the NBA (not iddaa’s) |
 
 Both are free and undocumented, so either can change without notice. `bash check.sh` shows which source last
 failed. The Turkish Basketball Federation's site and Sofascore refuse automated access, and the app does not
@@ -47,8 +47,10 @@ Limits worth knowing:
 - iddaa opens odds only some time before a match. Until then the match shows statistics for standard lines.
 - Basketball history comes from what iddaa lists for upcoming games, so it is thin at first and grows as rounds
   are played.
-- The simulation's "real odds" are international bookmakers' closing odds from ESPN, not iddaa's, and exist for
-  football match result and over/under only. Other bets are counted at the price you type in.
+- Beside iddaa's odds the app shows a foreign bookmaker's (from ESPN), and keeps the last price of both before
+  kick-off on every match. The foreign one covers the result and one total, for football and the NBA only.
+- The simulation counts money at those foreign closing odds, and at iddaa's for matches played since the app has
+  been running. Other bets are counted at the price you type in.
 - A pick that often came true in the past is not likely to make money. The simulation is there to show that
   honestly.
 

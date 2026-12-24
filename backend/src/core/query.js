@@ -5,7 +5,7 @@ const store = require('./store');
 const stats = require('./stats');
 const live = require('./live');
 const { teamNumbers } = require('./numbers');
-const { MARKETS } = require('./markets');
+const { MARKETS, foreignPrice } = require('./markets');
 
 const HOUR = 3600;
 const now = () => Math.floor(Date.now() / 1000);
@@ -60,6 +60,8 @@ function summary(match) {
     periods: match.periods,
     live: state,
     odds: mainOdds(event),
+    // A foreign bookmaker's result and total goals / points, beside iddaa's (closing ones once played).
+    foreign: parse(match.market_odds),
     offered: !!event,
     mbc: event?.mbc ?? null,
   };
@@ -158,10 +160,15 @@ function detail(id, { last = 10, venue = 'all' } = {}) {
   if (!match) return null;
   const event = eventOf(match);
   const data = stats.matchStats(match, offeredOf(event), { last, venue });
+  const head = summary(match);
+  const withForeign = (market) => ({
+    ...market,
+    outcomes: market.outcomes.map((o) => ({ ...o, foreign: foreignPrice(head.foreign, market.key, market.sov, o.name) })),
+  });
   return {
-    match: { ...summary(match), timeline: match.timeline, stats: match.stats },
+    match: { ...head, timeline: match.timeline, stats: match.stats },
     source: data.source,
-    markets: data.markets.map(named),
+    markets: data.markets.map((m) => named(withForeign(m))),
     history: data.history,
     numbers: numbersOf(match, { last, venue }),
     standings: match.comp_code ? standingsFor(match.comp_code) : null,
@@ -181,7 +188,10 @@ function highlights({ hours = 36, minRate = 0.75, last = 10, minOdd = 1.2, sport
     if (!found.length) continue;
     const head = summary(match);
     // A handful per match, so one lopsided fixture does not fill the screen.
-    for (const pick of found.slice(0, 5)) picks.push({ match: head, ...named(pick), outcome: pick.name, name: named(pick).name });
+    for (const pick of found.slice(0, 5)) {
+      const foreignOdd = foreignPrice(head.foreign, pick.key, pick.sov, pick.name);
+      picks.push({ match: head, ...named(pick), outcome: pick.name, name: named(pick).name, foreignOdd });
+    }
   }
   // What can be bet on comes first; unpriced picks (no odds from iddaa yet) follow.
   picks.sort((a, b) => Number(!!b.odd) - Number(!!a.odd) || b.rate - a.rate || (b.odd || 0) - (a.odd || 0));

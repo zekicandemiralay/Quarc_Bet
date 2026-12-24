@@ -158,32 +158,48 @@ function parseEvent(e, code) {
   };
 }
 
-/**
- * A bookmaker's closing prices for one match (decimal), or null. ESPN keeps them after the match, which iddaa does
- * not: they are what lets a simulated bet on an old match be priced at all. Not iddaa's odds.
- */
-async function odds(code, eventId) {
-  const url = `${config.espn.odds}/${code}/events/${eventId}/competitions/${eventId}/odds`;
-  return parseOdds(await getJson(url, { priority: 'low' }));
+/** NBA games of one day (YYYYMMDD, US Eastern): only what it takes to find a match's prices. */
+async function nbaDay(day) {
+  const body = await getJson(`${config.espn.nba}/scoreboard?dates=${day}`, { priority: 'low', timeout: 40000 });
+  return (body.events || []).map(parseGame).filter(Boolean);
 }
 
-function parseOdds(body) {
+function parseGame(e) {
+  const sides = e.competitions?.[0]?.competitors || [];
+  const name = (which) => sides.find((c) => c.homeAway === which)?.team?.displayName;
+  if (!name('home') || !name('away')) return null;
+  return { espnId: String(e.id), start: Math.floor(Date.parse(e.date) / 1000), home: name('home'), away: name('away') };
+}
+
+/**
+ * A foreign bookmaker's prices for one match (decimal), or null: the current ones for a match still to come, the
+ * closing ones once it has been played. ESPN keeps those, which iddaa does not. Never iddaa's odds.
+ * `code` is a football league's, or 'nba'.
+ */
+async function odds(code, eventId, { coming = false } = {}) {
+  const league = code === 'nba' ? config.espn.nbaOdds : `${config.espn.odds}/${code}`;
+  return parseOdds(await getJson(`${league}/events/${eventId}/competitions/${eventId}/odds`, { priority: 'low' }), { coming });
+}
+
+function parseOdds(body, { coming = false } = {}) {
   const price = (v) => (Number.isFinite(v) && v > 1 ? v : null);
+  const when = coming ? 'current' : 'close';
   for (const item of body?.items || []) {
+    const at = item[when];
     // "Live Odds" are in-play prices: by the end of a match they only repeat its result.
-    if (/live/i.test(item.provider?.name || '') || !item.close) continue;
+    if (/live/i.test(item.provider?.name || '') || !at) continue;
     const found = {
       provider: item.provider.name,
-      home: price(item.homeTeamOdds?.close?.moneyLine?.decimal),
-      draw: price(item.close.draw?.decimal),
-      away: price(item.awayTeamOdds?.close?.moneyLine?.decimal),
-      line: num(item.close.total?.american),
-      over: price(item.close.over?.decimal),
-      under: price(item.close.under?.decimal),
+      home: price(item.homeTeamOdds?.[when]?.moneyLine?.decimal),
+      draw: price(at.draw?.decimal),
+      away: price(item.awayTeamOdds?.[when]?.moneyLine?.decimal),
+      line: num(at.total?.american),
+      over: price(at.over?.decimal),
+      under: price(at.under?.decimal),
     };
     if ((found.home && found.away) || (found.over && found.under)) return found;
   }
   return null;
 }
 
-module.exports = { scoreboard, standings, odds, parseEvent, parseStandings, parseOdds };
+module.exports = { scoreboard, standings, nbaDay, odds, parseEvent, parseGame, parseStandings, parseOdds };

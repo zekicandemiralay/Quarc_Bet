@@ -288,4 +288,18 @@ function evaluate(key, sov, outcomeName, sample) {
   return value === undefined ? null : value;
 }
 
-module.exports = { MARKETS: M, evaluate };
+/**
+ * A foreign bookmaker's price (`matches.market_odds`) for the very same bet, or null. It has the result and one total
+ * line: basketball's winner is its `1_2`, and a three-way `1_1` needs a price on the draw.
+ */
+function foreignPrice(prices, key, sov, outcomeName) {
+  if (!prices) return null;
+  const word = wordOf(outcomeName);
+  let odd = null;
+  if (key === '1_1' && prices.draw) odd = { 1: prices.home, 0: prices.draw, 2: prices.away }[word];
+  else if (key === '1_2') odd = { 1: prices.home, 2: prices.away }[word];
+  else if ((key === '2_101' || key === '2_114') && prices.line === Number(sov)) odd = { ust: prices.over, alt: prices.under }[word];
+  return odd > 1 ? odd : null;
+}
+
+module.exports = { MARKETS: M, evaluate, foreignPrice };

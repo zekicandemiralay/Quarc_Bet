@@ -88,28 +88,4 @@ async function backfill(now = new Date()) {
   return complete;
 }
 
-/** Closing odds of finished matches, newest first, a few at a time (see espn.odds). Asked once per match. */
-async function fillOdds(limit = 20, now = Date.now()) {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      `SELECT id, comp_code, espn_id FROM matches WHERE status = 'finished' AND espn_id IS NOT NULL AND comp_code IS NOT NULL
-       AND market_odds_at IS NULL AND start < ? ORDER BY start DESC LIMIT ?`,
-    )
-    .all(Math.floor(now / 1000) - 4 * 3600, limit);
-  const save = db.prepare('UPDATE matches SET market_odds = ?, market_odds_at = ? WHERE id = ?');
-  let ok = true;
-  for (const row of rows) {
-    try {
-      const found = await espn.odds(row.comp_code, row.espn_id);
-      save.run(found ? JSON.stringify(found) : null, Math.floor(now / 1000), row.id);
-    } catch (err) {
-      // No odds for this one at all is an answer too; anything else is tried again later.
-      if (err.status === 404) save.run(null, Math.floor(now / 1000), row.id);
-      else ok = false;
-    }
-  }
-  return ok;
-}
-
-module.exports = { saveEspn, loadMonth, refreshCurrent, backfill, fillOdds, months, monthKey };
+module.exports = { saveEspn, loadMonth, refreshCurrent, backfill, months, monthKey };

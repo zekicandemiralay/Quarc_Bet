@@ -101,7 +101,12 @@
     },
     "q": "{{n}}Ç",
     "ot": "UZ",
-    "numbers": "Takım ortalamaları"
+    "numbers": "Takım ortalamaları",
+    "foreignShort": "dış",
+    "foreignOdd": "Yabancı büronun oranı",
+    "foreignHelp": "“dış”, aynı bahsin yabancı bir bürodaki oranıdır; karşılaştırmak için.",
+    "foreignNow": "Yabancı büro ({{provider}})",
+    "foreignClosing": "Yabancı büro kapanış oranı ({{provider}})"
   },
   "lines": {
     "intro": "İstediğin sayıyı, devreyi ve çizgiyi seç: son maçların kaçında üstünde, kaçında altında kalmış.",
@@ -269,9 +274,9 @@
     "of": "{{wins}} / {{picks}}",
     "money": "Kazanç / kayıp (her bahse 1 birim)",
     "flat": "Senin oranınla ({{odd}})",
-    "market": "Gerçek kapanış oranıyla",
+    "market": "Yabancı büronun kapanış oranıyla",
     "iddaa": "iddaa oranıyla",
-    "marketNote": "Kapanış oranları iddaa’dan değil, ESPN’den (DraftKings / ESPN BET) gelir. Yalnızca maç sonucu ve toplam gol için vardır; toplam golde de yalnızca büronun kendi çizgisi buysa.",
+    "marketNote": "Kapanış oranları iddaa’nın değil, yabancı bir büronundur (ESPN’den: DraftKings / ESPN BET). Futbolda maç sonucu ve toplam gol, NBA’de kazanan ve toplam sayı için vardır; toplamlarda yalnızca büronun kendi çizgisi buysa.",
     "iddaaNote": "iddaa oranları yalnızca uygulamanın çalışmaya başlamasından sonraki maçlarda vardır.",
     "noPrice": "Bu bahis için kayıtlı gerçek oran yok. Bir oran yazarsan kazancı onunla hesaplar.",
     "nBets": "{{total}} bahsin {{count}} tanesinde",

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import useData from '../lib/useData';
 import usePrefs from '../store/prefsStore';
 import { query } from '../lib/api';
-import { dayName, marketName, outcomeName, percent, time } from '../lib/format';
+import { dayName, marketName, odd, outcomeName, percent, time } from '../lib/format';
 import HitBar from '../components/HitBar';
 import { OddButton } from '../components/MarketCard';
 import { Chips, Empty, ErrorBox, Loading, Select, TeamLogo } from '../components/ui';
@@ -75,11 +75,18 @@ export default function Picks() {
                   <span className="block truncate text-xs text-muted">{marketName(p.name)}</span>
                   <b>{outcomeName(p.outcome)}</b>
                 </p>
-                {p.odd ? (
-                  <OddButton match={p.match} market={{ key: p.key, sov: p.sov, name: p.name }} outcome={{ name: p.outcome, odd: p.odd }} />
-                ) : (
-                  <span className="text-center text-[10px] leading-tight text-muted">{t('picks.noOdd')}</span>
-                )}
+                <span className="min-w-0 text-center">
+                  {p.odd ? (
+                    <OddButton match={p.match} market={{ key: p.key, sov: p.sov, name: p.name }} outcome={{ name: p.outcome, odd: p.odd }} />
+                  ) : (
+                    <span className="block text-[10px] leading-tight text-muted">{t('picks.noOdd')}</span>
+                  )}
+                  {p.foreignOdd && (
+                    <span className="num mt-0.5 block text-[10px] text-muted" title={t('match.foreignOdd')}>
+                      {t('match.foreignShort')} {odd(p.foreignOdd)}
+                    </span>
+                  )}
+                </span>
                 <HitBar rate={p.rate} title={t('match.combined')} />
               </div>
               <p className="num mt-1.5 text-xs text-muted">

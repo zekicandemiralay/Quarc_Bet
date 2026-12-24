@@ -97,6 +97,14 @@ test('closing odds are read from the bookmaker, never from the in-play list', ()
   assert.equal(espn.parseOdds({ items: [] }), null);
 });
 
+test('a match still to come is priced from the current odds, as it has no closing ones yet', () => {
+  const current = { over: { decimal: 1.86 }, under: { decimal: 1.9 }, total: { american: '214.5' } };
+  const items = [{ provider: { name: 'Book' }, current, homeTeamOdds: { current: { moneyLine: { decimal: 2.45 } } }, awayTeamOdds: { current: { moneyLine: { decimal: 1.57 } } } }];
+  assert.equal(espn.parseOdds({ items }), null);
+  assert.deepEqual(espn.parseOdds({ items }, { coming: true }),
+    { provider: 'Book', home: 2.45, draw: null, away: 1.57, line: 214.5, over: 1.86, under: 1.9 });
+});
+
 test('before iddaa opens a match its picks come from the standard lines, without the trivial ones', () => {
   freshDb();
   for (let i = 0; i < 8; i += 1) {

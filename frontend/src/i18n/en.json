@@ -101,7 +101,12 @@
     },
     "q": "Q{{n}}",
     "ot": "OT",
-    "numbers": "Team numbers"
+    "numbers": "Team numbers",
+    "foreignShort": "intl",
+    "foreignOdd": "A foreign bookmaker's price",
+    "foreignHelp": "“intl” is a foreign bookmaker’s price for the same bet, for comparison.",
+    "foreignNow": "Foreign bookmaker ({{provider}})",
+    "foreignClosing": "Foreign closing odds ({{provider}})"
   },
   "lines": {
     "intro": "Choose a number, a period and a line: see how many of the recent matches went over it and how many under.",
@@ -269,9 +274,9 @@
     "of": "{{wins}} / {{picks}}",
     "money": "Profit / loss (1 unit a bet)",
     "flat": "At your odd ({{odd}})",
-    "market": "At real closing odds",
+    "market": "At foreign closing odds",
     "iddaa": "At iddaa odds",
-    "marketNote": "Closing odds come from ESPN (DraftKings / ESPN BET), not from iddaa. They exist only for match result and total goals, for total goals only where it was the bookmaker's own line.",
+    "marketNote": "Closing odds are a foreign bookmaker's (from ESPN: DraftKings / ESPN BET), not iddaa's. They exist for football match result and total goals and for NBA winner and total points, totals only where it was the bookmaker's own line.",
     "iddaaNote": "iddaa odds exist only for matches played since the app started running.",
     "noPrice": "No real odds are recorded for this bet. Type an odd to count the money with it.",
     "nBets": "on {{count}} of {{total}} bets",

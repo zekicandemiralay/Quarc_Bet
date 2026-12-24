@@ -73,5 +73,8 @@ module.exports = {
     site: env('ESPN_SITE', 'https://site.api.espn.com/apis/site/v2/sports/soccer'),
     core: env('ESPN_CORE', 'https://site.api.espn.com/apis/v2/sports/soccer'),
     odds: env('ESPN_ODDS', 'https://sports.core.api.espn.com/v2/sports/soccer/leagues'),
+    // The one basketball league ESPN covers, asked only for bookmakers' prices.
+    nba: env('ESPN_NBA', 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba'),
+    nbaOdds: env('ESPN_NBA_ODDS', 'https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba'),
   },
 };

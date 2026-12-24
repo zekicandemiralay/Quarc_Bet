@@ -150,7 +150,16 @@ function matchLine(m) {
   const state = m.status === 'live' ? `LIVE ${live?.period || ''}${live?.minute ? ` ${live.minute}'` : ''}`
     : m.status === 'scheduled' ? when(m.start) : `${m.status === 'finished' ? 'FT' : m.status} ${when(m.start)}`;
   const odds = m.status === 'scheduled' && m.odds ? `  [${m.odds.map((o) => `${o.name} ${o.odd ?? '–'}`).join(' · ')}]` : '';
-  return `#${m.id}  ${state.padEnd(22)} ${m.sport === 2 ? 'B' : 'F'} ${m.comp || ''}: ${m.home.name} ${m.status === 'scheduled' ? '-' : pair(score)} ${m.away.name}${odds}`;
+  return `#${m.id}  ${state.padEnd(22)} ${m.sport === 2 ? 'B' : 'F'} ${m.comp || ''}: ${m.home.name} ${m.status === 'scheduled' ? '-' : pair(score)} ${m.away.name}${odds}${m.status === 'scheduled' ? foreignLine(m.foreign) : ''}`;
+}
+
+/** A foreign bookmaker's prices, shown wherever iddaa's are. */
+function foreignLine(f) {
+  if (!f) return '';
+  const num = (v) => (v ? v.toFixed(2) : '–');
+  const result = f.home && f.away ? `1 ${num(f.home)}${f.draw ? ` · 0 ${num(f.draw)}` : ''} · 2 ${num(f.away)}` : null;
+  const total = f.over && f.under ? `${f.line}: Alt ${num(f.under)} / Üst ${num(f.over)}` : null;
+  return `  {${f.provider}: ${[result, total].filter(Boolean).join(' · ')}}`;
 }
 
 function numbersTable(columns, places = 2) {
@@ -173,7 +182,7 @@ function marketLines(market) {
   const head = market.name.en;
   return market.outcomes.map((o) => {
     const tally = (t) => (t ? `${t.hit}/${t.n}` : '–');
-    return `  ${head.padEnd(52)} ${String(o.name).padEnd(9)} ${o.odd ? o.odd.toFixed(2).padStart(6) : '     –'}  home ${tally(o.home).padEnd(6)} away ${tally(o.away).padEnd(6)} h2h ${tally(o.h2h).padEnd(6)} ${pct(o.rate)}`;
+    return `  ${head.padEnd(52)} ${String(o.name).padEnd(9)} ${o.odd ? o.odd.toFixed(2).padStart(6) : '     –'}  home ${tally(o.home).padEnd(6)} away ${tally(o.away).padEnd(6)} h2h ${tally(o.h2h).padEnd(6)} ${pct(o.rate).padStart(4)}${o.foreign ? `   foreign ${o.foreign.toFixed(2)}` : ''}`;
   });
 }
 
@@ -260,7 +269,7 @@ const commands = {
     if (flags.json) return console.log(JSON.stringify(d));
     console.log(`${d.picks.length} picks from ${d.matches} matches in the next ${d.options.hours} h (came true in at least ${pct(d.options.minRate)} of both teams' last ${d.options.last}):`);
     for (const p of d.picks.slice(0, 40)) {
-      console.log(`${pct(p.rate).padStart(4)}  ${p.odd ? p.odd.toFixed(2).padStart(5) : '    –'}  ${p.name.en}: ${p.outcome}   | #${p.match.id} ${p.match.home.name} - ${p.match.away.name}, ${when(p.match.start)} (home ${p.home.hit}/${p.home.n}, away ${p.away.hit}/${p.away.n})`);
+      console.log(`${pct(p.rate).padStart(4)}  ${p.odd ? p.odd.toFixed(2).padStart(5) : '    –'}  foreign ${p.foreignOdd ? p.foreignOdd.toFixed(2).padStart(5) : '    –'}  ${p.name.en}: ${p.outcome}   | #${p.match.id} ${p.match.home.name} - ${p.match.away.name}, ${when(p.match.start)} (home ${p.home.hit}/${p.home.n}, away ${p.away.hit}/${p.away.n})`);
     }
   },
 

@@ -23,9 +23,12 @@ node "{{BETQ}}" sql "select ..."          # anything the commands above do not a
 For `sql`: `teams(id, sport 1|2, name, league, rank, tracked)`, `matches(id, sport, start unix, comp_code, comp_name,
 home_id, away_id, status 'finished'|'scheduled'|'live', home_score, away_score, ht_home, ht_away, periods JSON of
 [home,away] per quarter, stats JSON {ch,ca corners; ch1,ca1 first half; yh,ya yellows; rh,ra reds}, timeline JSON,
-odds, market_odds)`, `events(iddaa_id, match_id, markets)`. It is read-only.
+odds, market_odds)`, `events(iddaa_id, match_id, markets)`. It is read-only. `odds` is iddaa's last price before
+kick-off, `market_odds` a foreign bookmaker's (football and NBA: `home`, `draw`, `away`, `line`, `over`, `under`).
 
 When answering from it:
+- Whenever odds or bets come up (a test, a ranking, a recommendation), give the foreign bookmaker's price beside
+  iddaa's, and say when there is none. An iddaa price of 1.00 means it is not taking that side.
 - Say how many matches a number rests on, and where the data is thin.
 - These are counts of what happened, not predictions, and a bet picked out of many tries looks better than it is.
   Say so when the answer is about what to bet on.

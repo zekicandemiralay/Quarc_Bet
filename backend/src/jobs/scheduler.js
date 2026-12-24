@@ -6,6 +6,7 @@ const { connectScoreFeed } = require('../sources/iddaaSocket');
 const follow = require('./follow');
 const fixtures = require('./fixtures');
 const bulletin = require('./bulletin');
+const foreign = require('./foreign');
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -89,8 +90,10 @@ async function start() {
   loop('standings', 3 * HOUR, follow.refreshFootball, { delay: 3 * HOUR });
   loop('basketball-standings', 3 * HOUR, follow.refreshBasketball, { delay: 30 * MINUTE, retry: 10 * MINUTE });
   loop('names', 24 * HOUR, bulletin.refreshNames, { delay: 24 * HOUR, retry: 30 * MINUTE });
-  // Bookmaker prices of old matches, for the simulations: a slow trickle until there is nothing left to ask.
-  loop('old-odds', 15 * 1000, () => fixtures.fillOdds(60), { delay: MINUTE, retry: 10 * MINUTE });
+  // Foreign bookmakers' prices: today's for the matches to come, and the closing ones of old matches (a slow trickle
+  // until there is nothing left to ask).
+  loop('odds', MINUTE, () => foreign.refreshComing(20), { delay: 30 * 1000, retry: 10 * MINUTE });
+  loop('old-odds', 15 * 1000, () => foreign.fillClosing(60), { delay: MINUTE, retry: 10 * MINUTE });
   loop('coupons', 2 * MINUTE, async () => coupons.settle(), { delay: MINUTE });
 }
 

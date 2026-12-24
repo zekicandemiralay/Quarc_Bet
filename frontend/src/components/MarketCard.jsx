@@ -59,7 +59,14 @@ export default function MarketCard({ match, market }) {
         {market.outcomes.map((o) => (
           <li key={o.name} className={`${COLUMNS} px-3 py-1.5`}>
             <span className="truncate text-sm font-medium">{outcomeName(o.name)}</span>
-            <OddButton match={match} market={market} outcome={o} />
+            <span className="min-w-0">
+              <OddButton match={match} market={market} outcome={o} />
+              {o.foreign && (
+                <span className="num mt-0.5 block text-center text-[10px] text-muted" title={t('match.foreignOdd')}>
+                  {t('match.foreignShort')} {odd(o.foreign)}
+                </span>
+              )}
+            </span>
             {[o.home, o.away, o.h2h].map((c, i) => (
               <span key={i} className={`num text-center text-xs ${c?.n && c.hit / c.n >= 0.7 ? 'font-bold' : 'text-muted'}`} title={c?.n ? t('match.hitOf', c) : undefined}>
                 {count(c)}

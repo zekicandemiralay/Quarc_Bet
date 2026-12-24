@@ -9,7 +9,7 @@ const config = require('../config');
 const { getDb } = require('../db');
 const store = require('./store');
 const { sampleOf, usualLine, tally } = require('./stats');
-const { MARKETS, evaluate } = require('./markets');
+const { MARKETS, evaluate, foreignPrice } = require('./markets');
 const { plain } = require('./names');
 
 const DAY = 86400;
@@ -210,12 +210,7 @@ function pricesAt(match, bet, sov) {
   const iddaa = match.odds
     ?.find((m) => m.key === bet.key && sameLine(m.sov, sov))
     ?.outcomes.find((o) => plain(o.name) === word)?.odd;
-  let market = null;
-  if (match.market) {
-    if (bet.key === '1_1') market = { 1: match.market.home, 0: match.market.draw, 2: match.market.away }[bet.outcome];
-    else if (bet.key === '2_101' && match.market.line === Number(sov)) market = word === 'ust' ? match.market.over : match.market.under;
-  }
-  return { iddaa: iddaa > 1 ? iddaa : null, market: market > 1 ? market : null };
+  return { iddaa: iddaa > 1 ? iddaa : null, market: foreignPrice(match.market, bet.key, sov, bet.outcome) };
 }
 
 // ---- adding up ----

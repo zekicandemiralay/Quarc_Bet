@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import useData from '../lib/useData';
 import useLive, { withLive } from '../store/liveStore';
 import usePrefs from '../store/prefsStore';
-import { dayName, stamp, time } from '../lib/format';
+import { dayName, odd, outcomeName, stamp, time } from '../lib/format';
 import MarketCard from '../components/MarketCard';
 import { clockOf, quartersOf } from '../components/MatchRow';
 import LineExplorer from '../components/LineExplorer';
@@ -15,6 +15,27 @@ import Numbers from '../components/Numbers';
 import { Chips, Empty, ErrorBox, Loading, Tabs, TeamLogo } from '../components/ui';
 
 const GROUPS = ['result', 'goals', 'points', 'half', 'team', 'quarters', 'teamQuarters', 'corners', 'cards', 'other'];
+
+/** A foreign bookmaker's result and total: now for a match to come, closing once it has been played. */
+function ForeignPrices({ match }) {
+  const { t } = useTranslation();
+  const f = match.foreign;
+  if (!f) return null;
+  const prices = [
+    ...(f.home && f.away ? [['1', f.home], ...(f.draw ? [['0', f.draw]] : []), ['2', f.away]] : []),
+    ...(f.over && f.under ? [['Alt', f.under], ['Üst', f.over]] : []),
+  ];
+  return (
+    <p className="num mt-3 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-0.5 border-t border-line pt-2 text-xs">
+      <span className="text-muted">{t(match.status === 'finished' ? 'match.foreignClosing' : 'match.foreignNow', { provider: f.provider })}</span>
+      {prices.map(([name, value]) => (
+        <span key={name}>
+          {name === 'Alt' || name === 'Üst' ? `${f.line} ` : ''}{outcomeName(name)} <b>{odd(value)}</b>
+        </span>
+      ))}
+    </p>
+  );
+}
 
 function Head({ match }) {
   const { t } = useTranslation();
@@ -67,6 +88,7 @@ function Head({ match }) {
           </tbody>
         </table>
       )}
+      <ForeignPrices match={match} />
     </section>
   );
 }
@@ -82,7 +104,7 @@ function Stats({ data, match }) {
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted">
-        {data.source === 'iddaa' ? t('match.oddsFrom', { time: data.oddsAt ? stamp(data.oddsAt) : '' }) : match.status === 'scheduled' ? t('match.noOdds') : ''} {t('match.rowsHelp')}
+        {data.source === 'iddaa' ? t('match.oddsFrom', { time: data.oddsAt ? stamp(data.oddsAt) : '' }) : match.status === 'scheduled' ? t('match.noOdds') : ''} {t('match.rowsHelp')}{match.foreign ? ` ${t('match.foreignHelp')}` : ''}
       </p>
       {noHistory && <Empty>{t('match.noHistory')}</Empty>}
       <Chips
