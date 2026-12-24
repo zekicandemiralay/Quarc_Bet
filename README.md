@@ -53,7 +53,7 @@ Limits worth knowing:
   kick-off on every match. For football it covers the result, double chance (worked out from the result), one total
   and, where DraftKings lists them, team goals, corners, first-half bets and both teams to score. For the NBA: the
   winner, one total, the handicap, the first-half handicap and overtime. Other leagues and cups often have none.
-- A football match page also lists European bookmakers (Pinnacle, Bet365 and others) for the result and 2.5 goals,
+- A football match page also lists European bookmakers (Bet365, bwin, Paddy Power and others) for the result and 2.5 goals,
   for the followed domestic leagues except Austria's. They are up to some days old, so they are there to look at:
   the verdict on a bet still comes from the current foreign price. None of this covers basketball.
 - The simulation counts money at those foreign closing odds, and at iddaa's for matches played since the app has

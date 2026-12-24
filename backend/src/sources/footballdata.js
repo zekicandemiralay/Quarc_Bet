@@ -24,6 +24,8 @@ const BOOKS = [
   ['BV', 'BetVictor'],
   ['CL', 'Coral'],
   ['LB', 'Ladbrokes'],
+  ['PP', 'Paddy Power'],
+  ['SKB', 'Sky Bet'],
   ['1XB', '1xBet'],
   // Over all the bookmakers the site collects: named by the screens in their own language.
   ['Avg', 'average'],
