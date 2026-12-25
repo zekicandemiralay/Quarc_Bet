@@ -54,8 +54,9 @@ Limits worth knowing:
   and, where DraftKings lists them, team goals, corners, first-half bets and both teams to score. For the NBA: the
   winner, one total, the handicap, the first-half handicap and overtime. Other leagues and cups often have none.
 - A football match page also lists European bookmakers (Bet365, bwin, Paddy Power and others) for the result and 2.5 goals,
-  for the followed domestic leagues except Austria's. They are up to some days old, so they are there to look at:
-  the verdict on a bet still comes from the current foreign price. None of this covers basketball.
+  for the followed domestic leagues except Austria's. They are up to some days old. The verdict on a bet
+  comes from the current DraftKings price unless you choose one of them ("Hangi büroya göre"); each bet also shows
+  the iddaa odd it would need to be worth taking. None of this covers basketball.
 - The simulation counts money at those foreign closing odds, and at iddaa's for matches played since the app has
   been running. Other bets are counted at the price you type in.
 - A pick that often came true in the past is not likely to make money. The simulation is there to show that

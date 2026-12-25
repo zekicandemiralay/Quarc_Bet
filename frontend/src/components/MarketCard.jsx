@@ -75,6 +75,9 @@ export default function MarketCard({ match, market }) {
                 </span>
               )}
               {o.worth?.verdict === 'good' && <span className="block bg-good text-center font-cond text-2xs font-bold text-white">{t('match.goodPrice')}</span>}
+              {o.goodFrom && o.worth?.verdict !== 'good' && (
+                <span className="num block whitespace-nowrap text-center font-cond text-2xs font-semibold">{t('match.goodFrom', { odd: odd(o.goodFrom) })}</span>
+              )}
             </span>
             {[o.home, o.away, o.h2h].map((c, i) => (
               <span key={i} className={`num text-center font-cond text-sm ${c?.n && c.hit / c.n >= 0.7 ? 'font-bold' : 'text-muted'}`} title={c?.n ? t('match.hitOf', c) : undefined}>

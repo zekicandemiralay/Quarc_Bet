@@ -16,6 +16,7 @@ const usePrefs = create((set) => ({
   sport: Number(read('bet_sport', '0')), // 0 = both, 1 = football, 2 = basketball
   last: Number(read('bet_last', '10')),
   venue: read('bet_venue', 'all'),
+  judge: read('bet_judge', ''), // the bookmaker to judge iddaa's odds by; '' = DraftKings
 
   setLang(lang) {
     localStorage.setItem('bet_lang', lang);
@@ -35,6 +36,10 @@ const usePrefs = create((set) => ({
   setLast(last) {
     localStorage.setItem('bet_last', String(last));
     set({ last });
+  },
+  setJudge(judge) {
+    localStorage.setItem('bet_judge', judge);
+    set({ judge });
   },
   setVenue(venue) {
     localStorage.setItem('bet_venue', venue);

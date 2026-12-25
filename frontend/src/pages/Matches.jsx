@@ -4,6 +4,7 @@ import useData from '../lib/useData';
 import useLive, { withLive } from '../store/liveStore';
 import usePrefs from '../store/prefsStore';
 import { dayKey, dayName } from '../lib/format';
+import { query } from '../lib/api';
 import MatchRow from '../components/MatchRow';
 import { Choice, Empty, ErrorBox, Loading, Tabs } from '../components/ui';
 
@@ -54,14 +55,14 @@ function Days({ matches }) {
 export default function Matches() {
   const { t } = useTranslation();
   const [scope, setScope] = useState(() => sessionStorage.getItem('bet_scope') || 'day');
-  const { sport, setSport } = usePrefs();
+  const { sport, setSport, judge } = usePrefs();
   const [comp, setComp] = useState(() => sessionStorage.getItem('bet_comp') || '');
   const chooseComp = (value) => {
     sessionStorage.setItem('bet_comp', value);
     setComp(value);
   };
   const live = useLive((s) => s.matches);
-  const { data, error, stale, reload } = useData(`/api/matches?scope=${scope}`, { every: 45000 });
+  const { data, error, stale, reload } = useData(`/api/matches${query({ scope, judge })}`, { every: 45000 });
 
   const choose = (value) => {
     sessionStorage.setItem('bet_scope', value);

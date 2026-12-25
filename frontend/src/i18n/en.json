@@ -111,6 +111,8 @@
     "goodPrice": "good price",
     "worthHelp": "“good price”: by the foreign bookmaker's odds, iddaa pays more for this outcome than it should.",
     "noForeign": "No foreign odds for this match.",
+    "goodFrom": "good {{odd}}+",
+    "goodFromHelp": "“good 2.35+”: it would be worth taking if iddaa paid at least this.",
     "books": "European bookmakers",
     "bookmaker": "Bookmaker",
     "booksAverage": "Bookmakers' average",
@@ -202,6 +204,11 @@
     "points": "Pts",
     "streak": "Streak"
   },
+  "judge": {
+    "label": "Judge by",
+    "draftkings": "DraftKings (current)",
+    "help": "Bets the chosen bookmaker does not have are judged by DraftKings. The European ones give only the football result, double chance and over/under 2.5 goals, refreshed twice a week."
+  },
   "picks": {
     "title": "Picks",
     "intro": "Outcomes that came true in most of both teams' recent matches. Whether one is worth taking is decided by the prices, not by those matches.",
@@ -233,13 +240,15 @@
     "why": {
       "good": "In the long run it gains about {{n}} per 100 staked.",
       "even": "In the long run it neither wins nor loses.",
-      "bad": "In the long run it loses about {{n}} per 100 staked. Breaking even would need {{need}}.",
+      "bad": "In the long run it loses about {{n}} per 100 staked.",
       "unknown": "Not enough prices to weigh this one. Breaking even needs {{need}}.",
       "noOdd": "iddaa has not opened this bet yet."
     },
     "doubt": "Careful: recent games say {{rate}}, the odds say {{chance}}. Those games were not against this opponent; trust the odds.",
     "goodCount": "{{count}} picks have a good price; they are on top.",
-    "noneGood": "No pick here has a price worth taking right now."
+    "noneGood": "No pick here has a price worth taking right now.",
+    "goodFrom": "It is worth taking from an iddaa odd of {{odd}}.",
+    "ownOnly": "No foreign odd: weighed by iddaa's own odds only, so it cannot come out as a good price."
   },
   "slip": {
     "title": "Virtual coupon",

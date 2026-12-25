@@ -13,8 +13,11 @@ const clamp = (value, min, max, fallback) => {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 };
 
+/** The bookmaker the viewer judges by (its id or name); nothing means DraftKings. */
+const judgeOf = (req) => String(req.query.judge || '').slice(0, 30);
+
 router.get('/matches', (req, res) => {
-  res.json(query.list(String(req.query.scope || 'day')));
+  res.json(query.list(String(req.query.scope || 'day'), judgeOf(req)));
 });
 
 /** Fetches what is missing or old before answering, but never keeps the viewer waiting long. */
@@ -36,6 +39,7 @@ router.get('/matches/:id', async (req, res, next) => {
     const data = query.detail(id, {
       last: clamp(req.query.last, 3, 40, 10),
       venue: req.query.venue === 'split' ? 'split' : 'all',
+      judge: judgeOf(req),
     });
     if (!data) return res.status(404).json({ error: 'No such match' });
     return res.json(data);
@@ -52,6 +56,7 @@ router.get('/highlights', (req, res) => {
       last: clamp(req.query.last, 5, 30, 10),
       minOdd: clamp(req.query.minOdd, 1, 20, 1.2),
       sport: req.query.sport ? Number(req.query.sport) : null,
+      judge: judgeOf(req),
     }),
   );
 });
@@ -65,7 +70,7 @@ router.get('/standings/:code', (req, res) => {
 });
 
 router.get('/teams/:id', (req, res) => {
-  const data = query.team(Number(req.params.id), { last: clamp(req.query.last, 3, 30, 10) });
+  const data = query.team(Number(req.params.id), { last: clamp(req.query.last, 3, 30, 10), judge: judgeOf(req) });
   if (!data) return res.status(404).json({ error: 'No such team' });
   return res.json(data);
 });
@@ -111,7 +116,7 @@ router.get('/simulate', answer((req) => {
 
 const userOf = (req) => String(req.user.id ?? req.user.username);
 
-router.get('/coupons', answer((req) => coupons.list(userOf(req))));
+router.get('/coupons', answer((req) => coupons.list(userOf(req), judgeOf(req))));
 router.post('/coupons', answer((req) => ({ id: coupons.create(userOf(req), req.body) })));
 router.delete('/coupons/:id', (req, res) => {
   if (!coupons.remove(userOf(req), Number(req.params.id))) return res.status(404).json({ error: 'No such coupon' });

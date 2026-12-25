@@ -111,6 +111,8 @@
     "goodPrice": "iyi oran",
     "worthHelp": "“iyi oran”: yabancı büroya göre iddaa bu seçime hak ettiğinden fazla ödüyor.",
     "noForeign": "Bu maç için yabancı oran yok.",
+    "goodFrom": "değer {{odd}}+",
+    "goodFromHelp": "“değer 2.35+”: iddaa oranı en az bu olsaydı oynamaya değerdi.",
     "books": "Avrupa büroları",
     "bookmaker": "Büro",
     "booksAverage": "Büro ortalaması",
@@ -202,6 +204,11 @@
     "points": "P",
     "streak": "Seri"
   },
+  "judge": {
+    "label": "Hangi büroya göre değerlendirilsin",
+    "draftkings": "DraftKings (güncel)",
+    "help": "Seçtiğiniz büroda olmayan bahisler DraftKings'e göre değerlendirilir. Avrupa büroları yalnızca futbolda maç sonucu, çifte şans ve 2,5 gol alt/üst verir; oranları haftada iki kez yenilenir."
+  },
   "picks": {
     "title": "Öne çıkanlar",
     "intro": "Yaklaşan maçlarda, iki takımın da son maçlarında sık tutmuş seçimler. Oynamaya değip değmediğine son maçlar değil, oranlar karar verir.",
@@ -233,13 +240,15 @@
     "why": {
       "good": "Uzun vadede her 100 TL'de yaklaşık {{n}} TL kazandırır.",
       "even": "Uzun vadede ne kazandırır ne kaybettirir.",
-      "bad": "Uzun vadede her 100 TL'de yaklaşık {{n}} TL kaybettirir. Başa baş için {{need}} gerekirdi.",
+      "bad": "Uzun vadede her 100 TL'de yaklaşık {{n}} TL kaybettirir.",
       "unknown": "Bu oranı tartacak kadar fiyat yok. Başa baş için {{need}} gerekir.",
       "noOdd": "iddaa bu bahsi henüz açmadı."
     },
     "doubt": "Dikkat: son maçlar {{rate}} diyor, oranlar {{chance}}. O maçlar bu rakibe karşı oynanmadı; orana güven.",
     "goodCount": "{{count}} seçimde oran iyi görünüyor; en üstte.",
-    "noneGood": "Bu listede şu an oranı oynamaya değen bir seçim yok."
+    "noneGood": "Bu listede şu an oranı oynamaya değen bir seçim yok.",
+    "goodFrom": "Değmesi için iddaa oranı en az {{odd}} olmalı.",
+    "ownOnly": "Yabancı oran yok: yalnızca iddaa'nın kendi oranlarıyla tartıldı, bu yüzden “oran iyi” çıkamaz."
   },
   "slip": {
     "title": "Sanal kupon",

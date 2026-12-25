@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import useData from '../lib/useData';
 import useLive, { withLive } from '../store/liveStore';
-import { api } from '../lib/api';
+import { api, query } from '../lib/api';
+import usePrefs from '../store/prefsStore';
 import { fullDate, marketName, odd, outcomeName, signed, time } from '../lib/format';
 import { Empty, ErrorBox, Loading, Stat } from '../components/ui';
 
@@ -47,7 +48,8 @@ function Leg({ leg, live }) {
 export default function Coupons() {
   const { t } = useTranslation();
   const live = useLive((s) => s.matches);
-  const { data, error, reload } = useData('/api/coupons', { every: 60000 });
+  const judge = usePrefs((s) => s.judge);
+  const { data, error, reload } = useData(`/api/coupons${query({ judge })}`, { every: 60000 });
 
   if (error && !data) return <ErrorBox error={error} retry={reload} />;
   if (!data) return <Loading />;

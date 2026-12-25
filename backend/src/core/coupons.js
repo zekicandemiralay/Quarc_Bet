@@ -3,7 +3,7 @@ const { getDb } = require('../db');
 const store = require('./store');
 const query = require('./query');
 const { sampleOf } = require('./stats');
-const { MARKETS, evaluate, foreignPrice } = require('./markets');
+const { MARKETS, evaluate } = require('./markets');
 const { describe } = require('./words');
 
 const HOUR = 3600;
@@ -92,7 +92,7 @@ function settle(at = now()) {
   return true;
 }
 
-function list(userId) {
+function list(userId, judge = '') {
   settle();
   const db = getDb();
   const coupons = db.prepare('SELECT * FROM coupons WHERE user_id = ? ORDER BY created DESC, id DESC LIMIT 200').all(userId);
@@ -100,10 +100,10 @@ function list(userId) {
   const view = coupons.map((c) => {
     const legs = legsOf.all(c.id).map((l) => {
       const match = store.matchById(l.match_id);
-      const view = match ? query.summary(match) : null;
+      const view = match ? query.summary(match, judge) : null;
       return {
         say: view ? describe(l.market_key, l.sov, l.outcome, view.home.name, view.away.name) : null,
-        foreign: foreignPrice(view?.foreign, l.market_key, l.sov, l.outcome),
+        foreign: match ? query.compared(query.sourcesOf(match, judge), l.market_key, l.sov, l.outcome).foreign : null,
         key: l.market_key,
         sov: l.sov,
         outcome: l.outcome,

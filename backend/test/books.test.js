@@ -2,7 +2,7 @@
 // The team names are the two sources' own; the prices are made up.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { freshDb, getDb, match, DAY } = require('./helpers');
+const { freshDb, getDb, store, match, DAY } = require('./helpers');
 const { setMeta, getMeta } = require('../src/db');
 const { parseFixtures } = require('../src/sources/footballdata');
 const books = require('../src/jobs/books');
@@ -53,6 +53,28 @@ test('rows find our matches under the short names, and no other match', async ()
   assert.deepEqual(found, [forest, lisbon, dundee, united].sort((a, b) => a - b));
   assert.deepEqual(books.status().unmatched.length, 2, 'a match we do not have, and the same pair a week later');
   assert.equal(query.detail(dundee).books.list[0].name, 'Pinnacle');
+});
+
+test('the chosen bookmaker judges what it has, DraftKings the rest', async () => {
+  freshDb();
+  const start = Math.floor(Date.now() / 1000) + 2 * DAY;
+  const id = match('Dundee', 'Celtic', 0, null, null, { match: { status: 'scheduled', start, compCode: 'sco.1' } });
+  const dk = { provider: 'DraftKings', home: 6, draw: 4.5, away: 1.4, line: 2.5, over: 1.6, under: 2.2, more: { '2_89': { var: 1.9, yok: 1.8 } } };
+  getDb().prepare('UPDATE matches SET market_odds = ? WHERE id = ?').run(JSON.stringify(dk), id);
+  const rows = parseFixtures(`${HEAD}\n${line('SC0', dmy(start), 'Dundee', 'Celtic', '7,5,1.35,,,,,,,1.7,2.1,,')}`);
+  await books.refresh({ fetch: async () => rows });
+  const stored = store.matchById(id);
+  const seen = (judge, key, sov, name) => query.compared(query.sourcesOf(stored, judge), key, sov, name);
+  assert.equal(seen('', '1_1', null, '1').foreign, 6);
+  assert.equal(seen('B365', '1_1', null, '1').foreign, 7);
+  assert.equal(seen('bet365', '1_1', null, '1').by, 'Bet365', 'the name will do as well as the id');
+  assert.equal(seen('B365', '2_101', '2.5', 'Üst').foreign, 1.7);
+  assert.equal(seen('B365', '2_89', null, 'Var').by, 'DraftKings', 'a bet the European file does not carry');
+  assert.equal(seen('NOPE', '1_1', null, '1').by, 'DraftKings');
+  assert.equal(seen('B365', '2_101', '4.5', 'Üst').goodFrom, null, 'no price for that line, so no needed odd');
+  assert.equal(query.summary(stored, 'B365').foreign.provider, 'Bet365');
+  assert.equal(query.summary(stored).foreign.provider, 'DraftKings');
+  assert.deepEqual(query.detail(id, { judge: 'B365' }).judges.map((j) => j.id), ['B365'], 'only those that priced something');
 });
 
 test('asked after Tuesday and Friday evenings, never more than twice in a week, also across restarts', async () => {

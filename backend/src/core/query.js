@@ -5,7 +5,7 @@ const store = require('./store');
 const stats = require('./stats');
 const live = require('./live');
 const { teamNumbers } = require('./numbers');
-const { MARKETS, foreignPrice, foreignChance, ownChance, worth } = require('./markets');
+const { MARKETS, foreignPrice, foreignChance, ownChance, worth, goodFrom } = require('./markets');
 const { describe } = require('./words');
 
 const HOUR = 3600;
@@ -44,7 +44,53 @@ function mainOdds(event) {
   return market ? market.outcomes.map((o) => ({ name: o.name, odd: o.odd })) : null;
 }
 
-function summary(match) {
+/** European bookmakers' prices of a football match, with when they were read; null when there are none. */
+function booksOf(matchId) {
+  const row = getDb().prepare('SELECT books, at FROM book_odds WHERE match_id = ?').get(matchId);
+  return row ? { at: row.at, list: parse(row.books) || [] } : null;
+}
+
+/** The European bookmakers there are prices from, for the screens to offer: the average first. */
+function judges() {
+  return getDb()
+    .prepare(`SELECT DISTINCT json_extract(b.value, '$.id') id, json_extract(b.value, '$.name') name
+      FROM book_odds, json_each(book_odds.books) b WHERE book_odds.at > ?`)
+    .all(now() - 14 * 24 * HOUR)
+    // The highest odd of them all is nobody's price to judge by.
+    .filter((b) => b.id !== 'Max')
+    .sort((a, b) => Number(b.id === 'Avg') - Number(a.id === 'Avg') || a.name.localeCompare(b.name));
+}
+
+/**
+ * The chosen European bookmaker's result and 2.5 goal prices for a match to come, shaped like `market_odds`.
+ * `judge`: its id or name; nothing means DraftKings.
+ */
+function chosenPrices(match, judge) {
+  if (!judge || match.status !== 'scheduled') return null;
+  const wanted = String(judge).toLowerCase();
+  const book = booksOf(match.id)?.list.find((b) => b.id.toLowerCase() === wanted || b.name.toLowerCase() === wanted);
+  return book
+    ? { provider: book.name, home: book.home, draw: book.draw, away: book.away, line: 2.5, over: book.over, under: book.under }
+    : null;
+}
+
+/** A match's foreign prices in the order they judge: the chosen bookmaker's, then DraftKings'. */
+const sourcesOf = (match, judge) => [chosenPrices(match, judge), parse(match.market_odds)].filter(Boolean);
+
+/** What the foreign prices say of one outcome: its price, whose it is, and the odd iddaa would have to pay. */
+function compared(sources, key, sov, name) {
+  const source = sources.find((s) => foreignPrice(s, key, sov, name));
+  const chance = source ? foreignChance(source, key, sov, name) : null;
+  return {
+    foreign: source ? foreignPrice(source, key, sov, name) : null,
+    chance,
+    by: chance === null ? null : source.provider,
+    goodFrom: chance === null ? null : goodFrom(chance),
+  };
+}
+
+function summary(match, judge) {
+  const chosen = chosenPrices(match, judge);
   const event = eventOf(match);
   const state = live.get(match.id);
   return {
@@ -62,7 +108,7 @@ function summary(match) {
     live: state,
     odds: mainOdds(event),
     // A foreign bookmaker's result and total goals / points, beside iddaa's (closing ones once played).
-    foreign: parse(match.market_odds),
+    foreign: chosen?.home ? chosen : parse(match.market_odds),
     offered: !!event,
     mbc: event?.mbc ?? null,
   };
@@ -86,7 +132,7 @@ function nextDay(sport) {
     [sport, first.start, first.start + 30 * HOUR]);
 }
 
-function list(scope = 'day') {
+function list(scope = 'day', judge = '') {
   const found = (START_OF[scope] || START_OF.day)();
   const next = [];
   if (scope === 'day') {
@@ -96,8 +142,8 @@ function list(scope = 'day') {
   }
   return {
     scope,
-    matches: found.map(summary),
-    next: next.map(summary),
+    matches: found.map((m) => summary(m, judge)),
+    next: next.map((m) => summary(m, judge)),
     liveCount: START_OF.live().length,
     generatedAt: now(),
   };
@@ -155,32 +201,31 @@ function numbersOf(match, options) {
   return { home: teamNumbers(match.sport, lists.home, match.home_id), away: teamNumbers(match.sport, lists.away, match.away_id) };
 }
 
-/** European bookmakers' prices of a football match, with when they were read; null when there are none. */
-function booksOf(matchId) {
-  const row = getDb().prepare('SELECT books, at FROM book_odds WHERE match_id = ?').get(matchId);
-  return row ? { at: row.at, list: parse(row.books) || [] } : null;
-}
-
 /** One match: header, live state, bet types with their hit rates, and the histories behind them. */
-function detail(id, { last = 10, venue = 'all' } = {}) {
+function detail(id, { last = 10, venue = 'all', judge = '' } = {}) {
   const match = store.matchById(id);
   if (!match) return null;
   const event = eventOf(match);
   const data = stats.matchStats(match, offeredOf(event), { last, venue });
-  const head = summary(match);
+  const head = summary(match, judge);
+  const sources = sourcesOf(match, judge);
   const withForeign = (market) => ({
     ...market,
-    outcomes: market.outcomes.map((o) => ({
-      ...o,
-      foreign: foreignPrice(head.foreign, market.key, market.sov, o.name),
-      say: describe(market.key, market.sov, o.name, head.home.name, head.away.name),
-      worth: worth(o.odd, foreignChance(head.foreign, market.key, market.sov, o.name), ownChance(market.key, market.outcomes, o.name)),
-    })),
+    outcomes: market.outcomes.map((o) => {
+      const { chance, ...seen } = compared(sources, market.key, market.sov, o.name);
+      return {
+        ...o,
+        ...seen,
+        say: describe(market.key, market.sov, o.name, head.home.name, head.away.name),
+        worth: worth(o.odd, chance, ownChance(market.key, market.outcomes, o.name)),
+      };
+    }),
   });
   return {
     match: { ...head, timeline: match.timeline, stats: match.stats },
     source: data.source,
     books: booksOf(match.id),
+    judges: judges(),
     markets: data.markets.map((m) => named(withForeign(m))),
     history: data.history,
     numbers: numbersOf(match, { last, venue }),
@@ -203,38 +248,42 @@ const bestFirst = (a, b) =>
   (b.odd || 0) - (a.odd || 0);
 
 /** A pick with its words and with what the prices make of it. */
-function weighed(pick, head) {
+function weighed(pick, head, sources) {
   const { own, ...rest } = pick;
-  const price = worth(pick.odd, foreignChance(head.foreign, pick.key, pick.sov, pick.name), own);
+  const { chance, foreign, by, goodFrom: from } = compared(sources, pick.key, pick.sov, pick.name);
+  const price = worth(pick.odd, chance, own);
   return {
     ...rest,
     worth: price,
     doubt: price?.chance != null && pick.rate - price.chance >= DOUBT,
     say: describe(pick.key, pick.sov, pick.name, head.home.name, head.away.name),
-    foreignOdd: foreignPrice(head.foreign, pick.key, pick.sov, pick.name),
+    foreignOdd: foreign,
+    by,
+    goodFrom: from,
   };
 }
 
 /** Offered outcomes that came true in most of both teams' recent matches, for the matches of the coming hours. */
-function highlights({ hours = 36, minRate = 0.75, last = 10, minOdd = 1.2, sport = null } = {}) {
+function highlights({ hours = 36, minRate = 0.75, last = 10, minOdd = 1.2, sport = null, judge = '' } = {}) {
   const matches = followedMatches(`m.status = 'scheduled' AND m.start BETWEEN ? AND ?`, [now(), now() + hours * HOUR]);
   const picks = [];
   for (const match of matches) {
     if (sport && match.sport !== sport) continue;
     const found = stats.highlightsFor(match, offeredOf(eventOf(match)), { last, minRate, minOdd });
     if (!found.length) continue;
-    const head = summary(match);
+    const head = summary(match, judge);
+    const sources = sourcesOf(match, judge);
     // A handful per match, so one lopsided fixture does not fill the screen.
-    for (const pick of found.map((p) => weighed(p, head)).sort(bestFirst).slice(0, 5)) {
+    for (const pick of found.map((p) => weighed(p, head, sources)).sort(bestFirst).slice(0, 5)) {
       picks.push({ match: head, ...named(pick), outcome: pick.name, name: named(pick).name });
     }
   }
   // What can be bet on comes first; unpriced picks (no odds from iddaa yet) follow.
   picks.sort(bestFirst);
-  return { picks: picks.slice(0, 150), matches: matches.length, options: { hours, minRate, last, minOdd } };
+  return { picks: picks.slice(0, 150), matches: matches.length, judges: judges(), options: { hours, minRate, last, minOdd } };
 }
 
-function team(id, { last = 10 } = {}) {
+function team(id, { last = 10, judge = '' } = {}) {
   const found = store.teamById(id);
   if (!found) return null;
   const history = store.teamHistory(id, now() + 4 * HOUR, 30);
@@ -246,8 +295,8 @@ function team(id, { last = 10 } = {}) {
     team: { ...teamView(found), sport: found.sport, league: found.league },
     history: history.map((m) => stats.rowFor(m, id, names)),
     numbers: teamNumbers(found.sport, history.slice(0, last), id),
-    coming: coming.map(summary),
+    coming: coming.map((m) => summary(m, judge)),
   };
 }
 
-module.exports = { list, detail, highlights, team, standingsFor, competitions, summary, eventOf, offeredOf, named, titled };
+module.exports = { list, detail, highlights, team, standingsFor, competitions, summary, sourcesOf, compared, eventOf, offeredOf, named, titled };

@@ -353,6 +353,15 @@ function ownChance(key, outcomes, outcomeName) {
   return sum < together ? null : together / sum / mine.odd;
 }
 
+const per100Of = (chance, odd) => Math.round((chance * odd - 1) * 100);
+
+/** The lowest odd, to the cent, that `worth` calls good for this chance. */
+function goodFrom(chance) {
+  let cents = Math.floor(101 / chance);
+  while (per100Of(chance, cents / 100) < 2) cents += 1;
+  return cents / 100;
+}
+
 /**
  * Whether iddaa's price pays for the chance: the foreign bookmaker's if there is one, else what iddaa's own prices
  * say (which can never come out ahead, since they carry iddaa's cut). `per100`: expected gain or loss on 100 staked.
@@ -361,7 +370,7 @@ function worth(odd, foreign, own) {
   if (!(odd > 1)) return null;
   const chance = foreign ?? own ?? null;
   if (chance === null) return { verdict: 'unknown', chance: null, from: null, needed: 1 / odd, per100: null };
-  const per100 = Math.round((chance * odd - 1) * 100);
+  const per100 = per100Of(chance, odd);
   return {
     verdict: per100 >= 2 ? 'good' : per100 > -5 ? 'even' : 'bad',
     chance,
@@ -371,4 +380,4 @@ function worth(odd, foreign, own) {
   };
 }
 
-module.exports = { MARKETS: M, evaluate, foreignPrice, foreignChance, ownChance, worth };
+module.exports = { MARKETS: M, evaluate, foreignPrice, foreignChance, ownChance, worth, goodFrom };

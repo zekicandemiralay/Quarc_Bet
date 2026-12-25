@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import useData from '../lib/useData';
+import { query } from '../lib/api';
 import useLive, { withLive } from '../store/liveStore';
 import FormTable from '../components/FormTable';
 import MatchRow from '../components/MatchRow';
@@ -12,8 +13,8 @@ export default function Team() {
   const { id } = useParams();
   const { t } = useTranslation();
   const live = useLive((s) => s.matches);
-  const { last, setLast } = usePrefs();
-  const { data, error, reload } = useData(`/api/teams/${id}?last=${last}`, { every: 120000 });
+  const { last, setLast, judge } = usePrefs();
+  const { data, error, reload } = useData(`/api/teams/${id}${query({ last, judge })}`, { every: 120000 });
 
   if (error && !data) return <ErrorBox error={error} retry={reload} />;
   if (!data || String(data.team.id) !== String(id)) return <Loading />;

@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 import useData from '../lib/useData';
 import useLive, { withLive } from '../store/liveStore';
 import usePrefs from '../store/prefsStore';
-import { dayName, odd, outcomeName, stamp, time } from '../lib/format';
+import { bookName, dayName, odd, outcomeName, stamp, time } from '../lib/format';
+import { query } from '../lib/api';
 import MarketCard from '../components/MarketCard';
 import { clockOf, quartersOf } from '../components/MatchRow';
 import LineExplorer from '../components/LineExplorer';
+import JudgeSelect from '../components/JudgeSelect';
 import FormTable from '../components/FormTable';
 import Timeline from '../components/Timeline';
 import Standings from '../components/Standings';
@@ -34,7 +36,7 @@ function ForeignPrices({ match }) {
   if (!prices.length) return null;
   return (
     <section className="sheet">
-      <h2 className="bar !normal-case !tracking-normal">{t(match.status === 'finished' ? 'match.foreignClosing' : 'match.foreignNow', { provider: f.provider })}</h2>
+      <h2 className="bar !normal-case !tracking-normal">{t(match.status === 'finished' ? 'match.foreignClosing' : 'match.foreignNow', { provider: bookName(f.provider) })}</h2>
       <dl className="num flex divide-x divide-line">
         {prices.map(([name, value]) => (
           <div key={name} className="min-w-0 flex-1 px-1 py-1.5 text-center font-cond">
@@ -54,6 +56,7 @@ function ForeignPrices({ match }) {
 /** European bookmakers' result and 2.5 goal prices, under iddaa's for the same bets. Read twice a week, not live. */
 function Books({ data }) {
   const { t } = useTranslation();
+  const judge = usePrefs((s) => s.judge);
   if (!data.books?.list.length) return null;
   const odds = (find) => Object.fromEntries((data.markets.find(find)?.outcomes || []).map((o) => [o.name, o.odd]));
   const result = odds((m) => m.key === '1_1');
@@ -62,7 +65,7 @@ function Books({ data }) {
     { id: 'iddaa', label: 'iddaa', values: [result['1'], result['0'], result['2'], goals.Alt, goals['Üst']] },
     ...data.books.list.map((b) => ({
       id: b.id,
-      label: b.name === 'average' ? t('match.booksAverage') : b.name === 'best' ? t('match.booksBest') : b.name,
+      label: bookName(b.name),
       values: [b.home, b.draw, b.away, b.under, b.over],
     })),
   ];
@@ -87,7 +90,7 @@ function Books({ data }) {
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id} className={`border-t border-line ${r.id === 'iddaa' ? 'bg-accent/25 font-bold' : ''}`}>
+            <tr key={r.id} className={`border-t border-line ${r.id === 'iddaa' ? 'bg-accent/25 font-bold' : r.id === judge ? 'bg-raised font-bold' : ''}`}>
               <td className="max-w-0 truncate px-3 py-1" style={{ width: '36%' }}>
                 {r.label}
               </td>
@@ -174,6 +177,7 @@ function Stats({ data, match }) {
 
   return (
     <div className="space-y-3">
+      {match.status === 'scheduled' && match.sport === 1 && data.books && <JudgeSelect judges={data.judges} />}
       <ForeignPrices match={match} />
       <Books data={data} />
       {noHistory && <Empty>{t('match.noHistory')}</Empty>}
@@ -192,7 +196,7 @@ function Stats({ data, match }) {
       </div>
       <p className="text-xs text-muted">
         {t('match.rowsHelp')}
-        {` ${match.foreign ? `${t('match.foreignHelp')} ${t('match.worthHelp')}` : t('match.noForeign')}`}
+        {` ${match.foreign ? `${t('match.foreignHelp')} ${t('match.worthHelp')} ${t('match.goodFromHelp')}` : t('match.noForeign')}`}
       </p>
     </div>
   );
@@ -202,9 +206,9 @@ export default function Match() {
   const { id } = useParams();
   const { t } = useTranslation();
   const [search, setSearch] = useSearchParams();
-  const { last, setLast, venue, setVenue } = usePrefs();
+  const { last, setLast, venue, setVenue, judge } = usePrefs();
   const liveState = useLive((s) => s.matches[id]);
-  const { data, error, stale, reload } = useData(`/api/matches/${id}?last=${last}&venue=${venue}`, { every: liveState?.state === 'live' ? 30000 : 120000 });
+  const { data, error, stale, reload } = useData(`/api/matches/${id}${query({ last, venue, judge })}`, { every: liveState?.state === 'live' ? 30000 : 120000 });
 
   if (error && !data) return <ErrorBox error={error} retry={reload} />;
   if (!data || String(data.match.id) !== String(id)) return <Loading />;

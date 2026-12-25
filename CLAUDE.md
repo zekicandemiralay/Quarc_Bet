@@ -37,12 +37,14 @@ See README.md for what the app does and how it is run. This file is what is easy
 - iddaa lists 1.00 for a side it is not taking bets on: that is no price.
 - football-data.co.uk (`sources/footballdata.js`, European bookmakers) allows private use and two automated downloads
   a week: `jobs/books.js` keeps to that across restarts. Do not poll it more often or add files to the download. Its
-  prices are days old, so they are shown (`book_odds`, the match page) but judge nothing. It is blocked in Turkey, so
+  prices are days old: they are shown (`book_odds`, the match page), and judge a bet only when the person picks that
+  bookmaker (the `judge` query parameter); DraftKings judges by default and fills in. It is blocked in Turkey, so
   the PC app has none; `/api/health` (`europeanOdds`) says what the server read and which names found no match.
 - ESPN's `propBets` do not say over or under, yes or no. They come over (yes) first, and `parseProps` uses
   over/under pairs only where the lines prove it. Basketball's have one line each, so they are not read.
 - Whether a bet is worth taking is judged from prices only (`worth` in `core/markets.js`: the foreign bookmaker's
-  chance, else iddaa's own without its margin), never from hit rates. The screens say the bet in words
+  chance, else iddaa's own without its margin), never from hit rates. The odd a bet would need (`goodFrom`) is shown
+  only against a foreign price. The screens say the bet in words
   (`core/words.js`): a new bet type needs its sentence there.
 - No default for `JWT_SECRET`.
 - `local/server.js` has no sign-in: it must keep listening on 127.0.0.1 only and refusing other Host names and origins.

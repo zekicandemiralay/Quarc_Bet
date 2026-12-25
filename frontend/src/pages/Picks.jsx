@@ -5,7 +5,8 @@ import useData from '../lib/useData';
 import usePrefs from '../store/prefsStore';
 import useSlip, { sameBet } from '../store/slipStore';
 import { query } from '../lib/api';
-import { dayName, marketName, odd, outcomeName, percent, time } from '../lib/format';
+import { bookName, dayName, marketName, odd, outcomeName, percent, time } from '../lib/format';
+import JudgeSelect from '../components/JudgeSelect';
 import { OddButton } from '../components/MarketCard';
 import { Choice, Empty, ErrorBox, Loading, Select } from '../components/ui';
 
@@ -54,7 +55,7 @@ function Pick({ pick: p }) {
         <Cell label={t('picks.iddaa')}>
           {p.odd ? <OddButton match={p.match} market={{ key: p.key, sov: p.sov, name: p.name }} outcome={{ name: p.outcome, odd: p.odd, say: p.say, foreign: p.foreignOdd }} /> : '–'}
         </Cell>
-        <Cell label={t('picks.foreign')} note={p.foreignOdd ? '' : t('picks.noForeign')}>
+        <Cell label={p.by ? bookName(p.by) : t('picks.foreign')} note={p.foreignOdd ? '' : t('picks.noForeign')}>
           {odd(p.foreignOdd)}
         </Cell>
         <Cell label={t('picks.chance')} note={w?.from ? t(`picks.from.${w.from}`) : ''}>
@@ -68,6 +69,8 @@ function Pick({ pick: p }) {
         <span className={`mr-2 inline-block px-1.5 font-cond font-bold uppercase ${TONE[verdict]}`}>{t(`picks.verdict.${verdict}`)}</span>
         {t(`picks.why.${verdict}`, { n: Math.abs(w?.per100 ?? 0), need: percent(w?.needed) })}
       </p>
+      {p.goodFrom && <p className="num mt-1 text-sm font-semibold">{t('picks.goodFrom', { odd: odd(p.goodFrom) })}</p>}
+      {w?.from === 'iddaa' && <p className="mt-1 text-xs text-muted">{t('picks.ownOnly')}</p>}
       {swaps && <p className="mt-1 text-xs text-muted">{t('slip.swaps')}</p>}
       {p.doubt && <p className="mt-1 text-xs text-bad">{t('picks.doubt', { rate: percent(p.rate), chance: percent(w.chance) })}</p>}
     </li>
@@ -76,7 +79,7 @@ function Pick({ pick: p }) {
 
 export default function Picks() {
   const { t } = useTranslation();
-  const { sport, setSport } = usePrefs();
+  const { sport, setSport, judge } = usePrefs();
   const [filters, setFilters] = useState(() => ({ hours: 48, minRate: 0.75, last: 10, minOdd: 1.2, ...saved() }));
   const set = (key) => (value) =>
     setFilters((f) => {
@@ -84,7 +87,7 @@ export default function Picks() {
       localStorage.setItem('bet_picks', JSON.stringify(next));
       return next;
     });
-  const { data, error, stale, reload } = useData(`/api/highlights${query({ ...filters, sport: sport || '' })}`, { every: 180000 });
+  const { data, error, stale, reload } = useData(`/api/highlights${query({ ...filters, sport: sport || '', judge })}`, { every: 180000 });
   const priced = data?.picks.filter((p) => p.odd) || [];
   const good = priced.filter((p) => p.worth?.verdict === 'good').length;
 
@@ -110,6 +113,7 @@ export default function Picks() {
         <Select label={t('picks.last')} value={filters.last} onChange={set('last')} options={[6, 8, 10, 15, 20].map((n) => ({ value: n, label: String(n) }))} />
         <Select label={t('picks.minOdd')} value={filters.minOdd} onChange={set('minOdd')} options={[1.01, 1.2, 1.4, 1.6, 2].map((v) => ({ value: v, label: v.toFixed(2) }))} />
       </div>
+      {sport !== 2 && <JudgeSelect judges={data?.judges} />}
       {priced.length > 0 && (
         <p className={`border-l-4 pl-2 text-sm font-semibold ${good ? 'border-good' : 'border-bad'}`}>{good ? t('picks.goodCount', { count: good }) : t('picks.noneGood')}</p>
       )}

@@ -29,6 +29,8 @@ export function dayName(s, now = Date.now()) {
 }
 
 export const odd = (v) => (v ? v.toFixed(2) : '–');
+/** A bookmaker's name; the average and the highest of them all are said in the viewer's language. */
+export const bookName = (name) => (name === 'average' ? i18n.t('match.booksAverage') : name === 'best' ? i18n.t('match.booksBest') : name);
 /** A bookmaker's price; iddaa lists 1.00 for a side it is not taking bets on, which is no price. */
 export const price = (v) => (v > 1 ? v.toFixed(2) : '–');
 

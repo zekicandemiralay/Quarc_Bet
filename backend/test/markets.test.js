@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 require('./helpers');
-const { evaluate } = require('../src/core/markets');
+const { evaluate, goodFrom, worth } = require('../src/core/markets');
 const { sampleOf } = require('../src/core/stats');
 
 const football = { h: 2, a: 1, h1: 0, a1: 1, ch: 7, ca: 3, ch1: 2, ca1: 2, yh: 2, ya: 3, rh: 1, ra: 0, k1h: 1, k1a: 0, first: 'a', q: null };
@@ -87,4 +87,14 @@ test('who scored first is only known when every goal is listed', () => {
   assert.equal(sampleOf({ ...base, timeline: [goal('a', 10), goal('h', 60)] }).first, 'a');
   assert.equal(sampleOf({ ...base, timeline: [goal('a', 10), goal('h', 60)] }, true).first, 'h');
   assert.equal(sampleOf({ ...base, timeline: [goal('a', 10)] }).first, null);
+});
+
+test('the needed odd is the lowest one, to the cent, that counts as a good price', () => {
+  for (const chance of [0.02, 0.17, 0.3333, 0.5, 0.643, 0.9, 0.97]) {
+    const needed = goodFrom(chance);
+    const cent = (needed * 100 - 1) / 100;
+    assert.equal(worth(needed, chance, null).verdict, 'good', `${chance} at ${needed}`);
+    assert.notEqual(worth(cent, chance, null)?.verdict, 'good', `${chance} at ${cent}`);
+  }
+  assert.equal(goodFrom(0.48), 2.12);
 });

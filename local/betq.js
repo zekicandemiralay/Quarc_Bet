@@ -14,6 +14,7 @@ const HELP = `betq: Quarc Bet on this PC
   match <id | team | "home - away"> [--last 10] [--venue split] [--all]
   team <name> [--last 10]
   picks [--hours 48] [--rate 0.75] [--last 10] [--minodd 1.2] [--sport football|basketball]
+                                                  (matches, match and picks take --judge <bookmaker>, e.g. Bet365, Avg)
   table <league code or name>
   leagues
   bets [--sport basketball]                       bet types that can be simulated, with their keys
@@ -194,7 +195,7 @@ function marketLines(market) {
   const head = market.name.en;
   return market.outcomes.map((o) => {
     const tally = (t) => (t ? `${t.hit}/${t.n}` : '–');
-    return `  ${head.padEnd(52)} ${String(o.name).padEnd(9)} ${o.odd ? o.odd.toFixed(2).padStart(6) : '     –'}  home ${tally(o.home).padEnd(6)} away ${tally(o.away).padEnd(6)} h2h ${tally(o.h2h).padEnd(6)} ${pct(o.rate).padStart(4)}${o.foreign ? `   foreign ${o.foreign.toFixed(2)}` : ''}${o.worth?.verdict === 'good' ? '   GOOD PRICE' : ''}${
+    return `  ${head.padEnd(52)} ${String(o.name).padEnd(9)} ${o.odd ? o.odd.toFixed(2).padStart(6) : '     –'}  home ${tally(o.home).padEnd(6)} away ${tally(o.away).padEnd(6)} h2h ${tally(o.h2h).padEnd(6)} ${pct(o.rate).padStart(4)}${o.foreign ? `   ${o.by || 'foreign'} ${o.foreign.toFixed(2)}` : ''}${o.worth?.verdict === 'good' ? '   GOOD PRICE' : o.goodFrom ? `   good from ${o.goodFrom.toFixed(2)}` : ''}${
       SPELT.has(market.key) && o.say ? `   = ${o.say.en}` : ''}`;
   });
 }
@@ -251,7 +252,7 @@ const commands = {
 
   async match(words, flags) {
     const id = await findMatch(words.join(' '), sportOf(flags.sport));
-    const d = await api(`/api/matches/${id}${query({ last: flags.last, venue: flags.venue })}`);
+    const d = await api(`/api/matches/${id}${query({ last: flags.last, venue: flags.venue, judge: flags.judge })}`);
     if (flags.json) return console.log(JSON.stringify(d));
     const basket = d.match.sport === 2;
     console.log(matchLine(d.match));
@@ -285,7 +286,7 @@ const commands = {
   },
 
   async picks(_words, flags) {
-    const d = await api(`/api/highlights${query({ hours: flags.hours, minRate: flags.rate, last: flags.last, minOdd: flags.minodd, sport: sportOf(flags.sport) || undefined })}`);
+    const d = await api(`/api/highlights${query({ hours: flags.hours, minRate: flags.rate, last: flags.last, minOdd: flags.minodd, sport: sportOf(flags.sport) || undefined, judge: flags.judge })}`);
     if (flags.json) return console.log(JSON.stringify(d));
     console.log(`${d.picks.length} picks from ${d.matches} matches in the next ${d.options.hours} h (came true in at least ${pct(d.options.minRate)} of both teams' last ${d.options.last}):`);
     const num = (v) => (v ? v.toFixed(2) : 'none');
@@ -294,7 +295,7 @@ const commands = {
     for (const p of d.picks.slice(0, 40)) {
       console.log(`\n#${p.match.id} ${p.match.home.name} - ${p.match.away.name}, ${when(p.match.start)}`);
       console.log(`  ${p.say?.en || `${p.name.en}: ${p.outcome}`}   [${p.name.en}: ${p.outcome}]`);
-      console.log(`  iddaa ${num(p.odd)} · foreign ${num(p.foreignOdd)} · ${verdictText(p.worth)}`);
+      console.log(`  iddaa ${num(p.odd)} · ${p.by || 'foreign'} ${num(p.foreignOdd)} · ${verdictText(p.worth)}${p.goodFrom ? ` · good from ${p.goodFrom.toFixed(2)}` : ''}`);
       console.log(`  recent games ${pct(p.rate)} (home ${p.home.hit}/${p.home.n}, away ${p.away.hit}/${p.away.n})${p.doubt ? ': far above what the odds say, those games were against other opponents' : ''}`);
     }
   },
